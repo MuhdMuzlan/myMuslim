@@ -1,0 +1,124 @@
+.inner-shell {
+  font-family: "Plus Jakarta Sans Variable", system-ui, sans-serif;
+}
+.muslim.inner-header {
+  min-height: 0;
+}
+.inner-shell main {
+  min-height: 0;
+}
+.mode-wrap {
+  width: min(1120px, calc(100% - 72px));
+  margin: 20px auto 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.mode-wrap nav {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+}
+.mode-wrap a {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-height: 44px;
+  padding: 0 22px;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--text-soft);
+  text-decoration: none;
+  border-radius: 12px;
+}
+.mode-wrap a:hover,
+.mode-wrap .circle-back {
+  background: var(--primary-soft);
+  color: var(--primary-strong);
+}
+.mode-wrap a[aria-current] {
+  background: #075d50;
+  color: white;
+}
+.inner-shell .page {
+  padding-top: 22px;
+}
+.inner-shell .page-heading h1,
+.inner-shell .page h1 {
+  font-family: "Lora Variable", Georgia, serif;
+  font-size: clamp(26px, 3.3vw, 40px);
+  letter-spacing: -0.04em;
+  line-height: 1.15;
+}
+.inner-shell .page-heading a {
+  color: var(--primary);
+  text-underline-offset: 3px;
+}
+.inner-shell .page-heading {
+  margin-bottom: 18px;
+}
+.inner-shell .page-heading > p:last-child {
+  font-size: 14px;
+  margin: 6px 0 0;
+}
+.inner-shell .muslim.page {
+  min-height: 0;
+  border-radius: 20px;
+  padding: 22px;
+}
+.inner-shell .muslim.page h1 {
+  margin-bottom: 16px;
+}
+@media (max-width: 900px) {
+  .inner-shell main {
+    padding-bottom: calc(82px + env(safe-area-inset-bottom));
+  }
+  .mode-wrap {
+    width: calc(100% - 40px);
+    margin-top: 12px;
+  }
+  .inner-shell :focus-visible {
+    scroll-margin-bottom: 84px;
+  }
+}
+@media (max-width: 700px) {
+  .mode-wrap {
+    width: min(640px, calc(100% - 24px));
+    gap: 4px;
+  }
+  .mode-wrap nav {
+    width: 100%;
+  }
+  .mode-wrap a {
+    flex: 1;
+    padding: 0 5px;
+    font-size: 13px;
+  }
+  .mode-wrap .circle-back {
+    flex-basis: 100%;
+    background: transparent;
+    color: var(--primary);
+  }
+  .inner-shell .page {
+    padding-top: 14px;
+  }
+  .inner-shell .muslim.page {
+    padding: 16px 10px;
+  }
+  .inner-shell .page-heading {
+    margin-bottom: 12px;
+  }
+}
+@media (max-width: 350px) {
+  .mode-wrap a {
+    gap: 4px;
+    font-size: 12px;
+  }
+}

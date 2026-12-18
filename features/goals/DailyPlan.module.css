@@ -1,0 +1,162 @@
+.plan {
+  margin: 0;
+  grid-area: goals;
+}
+.bar,
+.grid span,
+.plan label,
+.plan .passage {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  justify-content: space-between;
+}
+.bar,
+.plan .surah {
+  flex-wrap: wrap;
+}
+.plan .surah select {
+  max-width: 100%;
+}
+.grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
+  margin: 12px 0 16px;
+}
+.plan .grid a {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+  padding: 15px 18px;
+  gap: 5px;
+  background: #f0f7f4;
+  border-radius: 15px;
+  border: 1px solid #e0eee9;
+  text-decoration: none;
+}
+.plan .grid a:hover {
+  background: #e1f1e9;
+  border-color: #82bba5;
+}
+.grid span {
+  justify-content: flex-start;
+}
+.grid svg:last-child {
+  margin-left: auto;
+}
+.grid strong {
+  color: #143e34;
+  font-size: 20px;
+  font-variant-numeric: tabular-nums;
+}
+.grid small {
+  font-weight: 500;
+}
+.plan .grid progress {
+  margin: 2px 0;
+  width: 100%;
+  height: 9px;
+  accent-color: #007954;
+}
+.plan .passage {
+  width: 100%;
+  padding: 12px 14px;
+  border-radius: 14px;
+  border: 1px solid #d1e4da;
+  margin-bottom: 8px;
+}
+.plan .passage svg {
+  flex-shrink: 0;
+}
+.plan .history {
+  width: 100%;
+  margin: 0;
+  border-top: 1px solid #dfebe6;
+}
+.plan .history summary {
+  font-size: 13px;
+  color: #086553;
+  min-height: 44px;
+  padding: 12px 0;
+}
+.week > div {
+  display: flex;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+  padding: 10px 0;
+  border-bottom: 1px solid #e6eeeb;
+  font-size: 13px;
+}
+.week > div[data-active="true"] strong {
+  color: #086553;
+}
+.plan form button.cancel {
+  background: transparent;
+  color: #355a53;
+  border: 1px solid #c9ddd6;
+}
+.plan label {
+  margin: 14px 0;
+}
+.plan label input {
+  width: 94px;
+  min-height: 44px;
+}
+@media (max-width: 700px) {
+  .grid {
+    gap: 6px;
+    margin: 10px 0;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .plan .grid a {
+    padding: 10px 6px;
+    justify-items: center;
+    gap: 5px;
+    align-content: start;
+    border-radius: 12px;
+    font-size: 12px;
+    text-align: center;
+  }
+  .grid span {
+    flex-direction: column;
+    gap: 5px;
+  }
+  .grid svg:last-child,
+  .grid small:not(.due) {
+    display: none;
+  }
+  .grid strong {
+    font-size: 15px;
+  }
+  .grid .due {
+    font-size: 11px;
+  }
+  .plan .grid progress {
+    height: 7px;
+  }
+  .plan .history summary {
+    padding-bottom: 5px;
+  }
+  .week > div {
+    font-size: 12px;
+  }
+  .plan .bar > button {
+    padding-inline: 10px;
+  }
+}
+.plan .grid .practised {
+  display: block;
+  font-size: 12px;
+  color: #46665e;
+  font-weight: 550;
+}
+
+.plan .grid .met {
+  display: block;
+  font-size: 12px;
+  font-weight: 700;
+  color: #11604b;
+}

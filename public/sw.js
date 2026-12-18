@@ -1,0 +1,114 @@
+const CACHE = "myMuslim-v15";
+const SHELL = [
+  "/",
+  "/read",
+  "/sky.svg",
+  "/quran.svg",
+  "/manifest.webmanifest",
+  "/icon.svg",
+];
+
+self.addEventListener("install", (event) => {
+  event.waitUntil(
+    (async () => {
+      const cache = await caches.open(CACHE);
+      await cache.addAll(SHELL);
+      for (const url of ["/", "/read"]) {
+        const html = await (await cache.match(url)).text();
+        const files = new Set(
+          Array.from(
+            html.matchAll(
+              /(?:src|href)="(\/_next\/static\/[^"]+\.(?:js|css))"/g,
+            ),
+            (match) => match[1],
+          ),
+        );
+        await cache.addAll([...files]);
+      }
+      await self.skipWaiting();
+    })(),
+  );
+});
+self.addEventListener("activate", (event) => {
+  event.waitUntil(
+    (async () => {
+      for (const key of await caches.keys())
+        if (
+          key === "quran-companion-v1" ||
+          (key.startsWith("myMuslim-") && key !== CACHE)
+        )
+          await caches.delete(key);
+      await self.clients.claim();
+    })(),
+  );
+});
+self.addEventListener("fetch", (event) => {
+  const request = event.request;
+  const url = new URL(request.url);
+  if (
+    request.method !== "GET" ||
+    (url.pathname.startsWith("/api/") &&
+      url.pathname !== "/api/prayer-times") ||
+    request.headers.has("range") ||
+    request.headers.has("rsc")
+  )
+    return;
+  if (
+    url.origin !== self.location.origin &&
+    !["api.mp3quran.net", "api.alquran.cloud"].includes(url.hostname)
+  )
+    return;
+  event.respondWith(
+    (async () => {
+      const cache = await caches.open(CACHE);
+      try {
+        const response = await fetch(request);
+        if (response.ok && response.status === 200)
+          await cache.put(request, response.clone()).catch(() => {});
+        return response;
+      } catch {
+        return (
+          (await cache.match(request)) ||
+          (request.mode === "navigate"
+            ? await cache.match("/")
+            : Response.error())
+        );
+      }
+    })(),
+  );
+});
+
+self.addEventListener("push", (event) => {
+  const { kind, tag } = event.data?.json() || {};
+  const body =
+    kind === "test"
+      ? "Your test notification arrived."
+      : kind === "handoff"
+        ? "A family handoff is waiting."
+        : kind === "night"
+          ? "Your family reading session is starting."
+          : kind === "prayer"
+            ? "It’s time for prayer."
+            : kind === "event"
+              ? "Your event starts in 15 minutes."
+              : "A daily goal is due.";
+  event.waitUntil(
+    self.registration.showNotification("myMuslim", {
+      body,
+      tag,
+      icon: "/icon.svg",
+      data: {
+        url:
+          kind === "prayer"
+            ? "/prayer-times"
+            : ["event", "night", "handoff"].includes(kind)
+              ? "/#community"
+              : "/",
+      },
+    }),
+  );
+});
+self.addEventListener("notificationclick", (event) => {
+  event.notification.close();
+  event.waitUntil(self.clients.openWindow(event.notification.data.url));
+});

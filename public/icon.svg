@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="Quran Companion">
+  <rect width="512" height="512" rx="112" fill="#0f6b55"/>
+  <path d="M142 132c48 0 88 13 114 38 26-25 66-38 114-38 12 0 22 10 22 22v218c0 12-10 22-22 22-47 0-84 12-109 36a8 8 0 0 1-10 0c-25-24-62-36-109-36-12 0-22-10-22-22V154c0-12 10-22 22-22Z" fill="#f6f1e5"/>
+  <path d="M256 170v238M154 181c40 1 72 10 102 31M358 181c-40 1-72 10-102 31" fill="none" stroke="#d69d37" stroke-width="16" stroke-linecap="round"/>
+</svg>

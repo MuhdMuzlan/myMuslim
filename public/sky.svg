@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 720 222" fill="none">
+<defs>
+<radialGradient id="sky" cx=".8" cy=".87" r=".68"><stop stop-color="#ffd693"/><stop offset=".29" stop-color="#8bba98"/><stop offset=".65" stop-color="#29877b"/><stop offset="1" stop-color="#07534e"/></radialGradient>
+<linearGradient id="shade"><stop stop-color="#084740"/><stop offset=".38" stop-color="#084740" stop-opacity=".82"/><stop offset=".8" stop-color="#084740" stop-opacity="0"/></linearGradient>
+<linearGradient id="dome"><stop stop-color="#14635a"/><stop offset=".45" stop-color="#0a504c"/><stop offset="1" stop-color="#073b39"/></linearGradient>
+<pattern id="arches" width="16" height="30" patternUnits="userSpaceOnUse" y="174"><path d="M3 27V11Q3 6 8 3Q13 6 13 11V27" fill="#ffdb92"/></pattern>
+<g id="tower" fill="#074441"><path d="M-7 0L-5-115H5L7 0ZM-6-120Q-9-129 0-139Q9-129 6-120M0-150L1-138H-1Z"/><path d="M-9-119H9L5-112H-5ZM-10-92H10L6-84H-6Z"/><path d="M-4-110H-2V-98H-4ZM0-110H2V-98H0ZM-4-80H-2V-48H-4Z" fill="#ffda94"/></g>
+<g id="mosque"><path d="M-45 0V-42H45V0" fill="#063b3a"/><path d="M-41-42C-64-82-12-94 0-111C12-94 64-82 41-42" fill="url(#dome)"/>
+<path d="M-34-43Q-51-74 0-109Q-34-76-24-43" fill="#3a8171" opacity=".65"/>
+<path d="M0-109V-123M-45-42H45" stroke="#073c39" stroke-width="3"/>
+<path d="M2-131A5 5 0 1 0 5-126A5 5 0 0 1 2-131" fill="#073c39"/>
+<path d="M-38-34H38V0H-38Z" fill="url(#arches)" opacity=".82"/></g>
+<path id="star" d="M0-4L1-1L4 0L1 1L0 4L-1 1L-4 0L-1-1Z" fill="#fff1bb"/>
+</defs>
+<path fill="url(#sky)" d="M0 0H720V222H0Z"/>
+<circle cx="485" cy="62" r="41" fill="#ffdf91" opacity=".08"/><circle cx="485" cy="62" r="30" fill="#ffdf91" opacity=".12"/>
+<path d="M494 42A22 22 0 1 0 506 73A21 21 0 0 1 494 42" fill="#ffebac"/>
+<use xlink:href="#star" transform="translate(282 14) scale(1)"/><use xlink:href="#star" transform="translate(355 55) scale(0.4)"/><use xlink:href="#star" transform="translate(428 96) scale(0.4)"/><use xlink:href="#star" transform="translate(501 39) scale(0.4)"/><use xlink:href="#star" transform="translate(574 80) scale(1)"/><use xlink:href="#star" transform="translate(647 23) scale(0.4)"/><use xlink:href="#star" transform="translate(285 64) scale(0.4)"/><use xlink:href="#star" transform="translate(358 105) scale(0.4)"/><use xlink:href="#star" transform="translate(431 48) scale(1)"/><use xlink:href="#star" transform="translate(504 89) scale(0.4)"/><use xlink:href="#star" transform="translate(577 32) scale(0.4)"/><use xlink:href="#star" transform="translate(650 73) scale(0.4)"/><use xlink:href="#star" transform="translate(288 16) scale(1)"/><use xlink:href="#star" transform="translate(361 57) scale(0.4)"/><use xlink:href="#star" transform="translate(434 98) scale(0.4)"/><use xlink:href="#star" transform="translate(507 41) scale(0.4)"/><use xlink:href="#star" transform="translate(580 82) scale(1)"/><use xlink:href="#star" transform="translate(653 25) scale(0.4)"/><use xlink:href="#star" transform="translate(291 66) scale(0.4)"/><use xlink:href="#star" transform="translate(364 107) scale(0.4)"/><use xlink:href="#star" transform="translate(437 50) scale(1)"/><use xlink:href="#star" transform="translate(510 91) scale(0.4)"/><use xlink:href="#star" transform="translate(583 34) scale(0.4)"/><use xlink:href="#star" transform="translate(656 75) scale(0.4)"/><use xlink:href="#star" transform="translate(294 18) scale(1)"/><use xlink:href="#star" transform="translate(367 59) scale(0.4)"/><use xlink:href="#star" transform="translate(440 100) scale(0.4)"/><use xlink:href="#star" transform="translate(513 43) scale(0.4)"/><use xlink:href="#star" transform="translate(586 84) scale(1)"/><use xlink:href="#star" transform="translate(659 27) scale(0.4)"/><use xlink:href="#star" transform="translate(297 68) scale(0.4)"/><use xlink:href="#star" transform="translate(370 109) scale(0.4)"/><use xlink:href="#star" transform="translate(443 52) scale(1)"/><use xlink:href="#star" transform="translate(516 93) scale(0.4)"/><use xlink:href="#star" transform="translate(589 36) scale(0.4)"/>
+<path d="M195 203Q254 115 326 161T458 155Q488 118 550 144T663 137Q698 111 720 115V222H195" fill="#3c8b79" opacity=".52"/>
+<path d="M150 205Q295 125 391 171T571 159Q624 123 720 169V222H150" fill="#17665b" opacity=".68"/>
+<use xlink:href="#tower" transform="translate(479 210) scale(.67)" opacity=".65"/>
+<use xlink:href="#tower" transform="translate(688 203) scale(.75)" opacity=".65"/>
+<use xlink:href="#tower" transform="translate(521 206) scale(.83)"/>
+<use xlink:href="#tower" transform="translate(645 199) scale(1.13)"/>
+<use xlink:href="#mosque" transform="translate(583 205) scale(1.12)"/>
+<use xlink:href="#mosque" transform="translate(515 203) scale(.55)"/>
+<use xlink:href="#mosque" transform="translate(652 206) scale(.53)"/>
+<path d="M0 189Q172 135 327 181T522 199Q646 205 720 168V222H0" fill="#063c3b"/>
+<path d="M241 222Q442 165 568 205T720 177V222" fill="#052f31"/>
+<path fill="url(#shade)" d="M0 0H720V222H0Z"/></svg>

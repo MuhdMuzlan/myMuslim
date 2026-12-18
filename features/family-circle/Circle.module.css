@@ -1,0 +1,243 @@
+.family {
+  margin-bottom: 16px;
+}
+.family .bar,
+.family h3,
+.family .actions,
+.family .legend,
+.family .welcome {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.family .bar,
+.family .welcome {
+  justify-content: space-between;
+}
+.family h4 {
+  margin: 4px 0;
+  font-size: clamp(20px, 3vw, 26px);
+  letter-spacing: -0.04em;
+  font-family: "Lora Variable", Georgia, serif;
+}
+.family button,
+.family select,
+.family input {
+  min-height: 44px;
+}
+.family .welcome,
+.summary {
+  margin: 16px 0 8px;
+  border-radius: 18px;
+  padding: clamp(16px, 3vw, 26px);
+  background: linear-gradient(115deg, #0b463b, #176653);
+  color: white;
+}
+.family .welcome p,
+.family .welcome small,
+.family .summary small {
+  color: #d9eee4;
+}
+.family .summary strong {
+  font-size: 13px;
+  color: #ffdda3;
+}
+.family .summary progress {
+  accent-color: #eac386;
+  margin: 10px 0 0;
+}
+.layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1.7fr) minmax(275px, 1fr);
+  gap: 18px;
+  margin: 16px 0;
+}
+.family .grid {
+  display: grid;
+  grid-template-columns: repeat(10, minmax(0, 1fr));
+  gap: 7px;
+  padding: 4px;
+}
+.family .grid button[data-state] {
+  padding: 0;
+  gap: 1px;
+  background: #f4f8f6;
+  color: #29584d;
+  border: 1px solid #dfeae5;
+  font-size: 15px;
+}
+.family .grid button[data-state="Reserved"],
+.legend span:nth-child(2) {
+  background: #fff0cf;
+  color: #76470b;
+}
+.family .grid button[data-state="Mine"],
+.legend span:nth-child(3) {
+  background: #cbeee4;
+  color: #095141;
+}
+.family .grid button[data-state="Complete"],
+.legend span:last-child {
+  background: #10634e;
+  color: white;
+}
+.family .grid button[aria-pressed="true"] {
+  outline: 2px solid #087050;
+  outline-offset: 2px;
+}
+.family .grid button:focus-visible {
+  outline: 3px solid #3657ce;
+}
+.family .legend {
+  gap: 5px;
+  margin-top: 12px;
+  font-size: 12px;
+}
+.legend span {
+  border-radius: 8px;
+  padding: 5px 8px;
+  background: #f4f8f6;
+}
+.panel,
+.invite {
+  background: #f3f8f6;
+  border-radius: 16px;
+  padding: 16px;
+  min-width: 0;
+}
+.invite {
+  margin: 12px 0;
+}
+.family .panel a.read,
+.family .panel button:first-child,
+.family .welcome > button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  background: #006749;
+  color: white;
+  border-radius: 11px;
+  min-height: 44px;
+  padding: 9px 13px;
+}
+.family .welcome > button {
+  color: #104c3f;
+  background: #ffe2ac;
+}
+.family .panel form {
+  width: 100%;
+}
+.family [role="status"]:not(:empty) {
+  margin: 10px 0;
+  font-size: 14px;
+  font-weight: 600;
+  color: #22574a;
+}
+.family dialog {
+  color: #12372f;
+  background: white;
+}
+.family dialog input,
+.family .panel select {
+  font-size: 16px;
+}
+@media (max-width: 1200px) {
+  .family .grid {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+  }
+}
+@media (max-width: 840px) {
+  .layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .family .grid {
+    grid-template-columns: repeat(10, minmax(0, 1fr));
+  }
+}
+@media (max-width: 620px) {
+  .family .grid {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 6px;
+  }
+  .family .actions {
+    gap: 6px;
+  }
+  .family .actions button {
+    padding: 8px 10px;
+  }
+  .family .grid button[data-state] {
+    font-size: 13px;
+  }
+  .family .grid button[data-state] svg {
+    display: block;
+    flex: none;
+    width: 11px;
+  }
+  .family .legend span {
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+  }
+  .family .welcome {
+    align-items: stretch;
+  }
+  .family .welcome > button {
+    width: 100%;
+  }
+}
+.panel {
+  scroll-margin-block: 76px 110px;
+}
+@media (max-width: 380px) {
+  .family .actions {
+    gap: 5px;
+  }
+  .family .actions button {
+    padding-inline: 8px;
+  }
+  .family .grid {
+    padding-inline: 1px;
+    gap: 5px;
+  }
+}
+
+.family .preview {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 44px;
+  border: 1px solid #bad9cb;
+  padding: 7px 12px;
+  border-radius: 11px;
+}
+.family .panel form small {
+  margin-bottom: 8px;
+}
+.family .panel form button {
+  min-height: 44px;
+}
+.family .alternative {
+  background: #fff6e4;
+  border-radius: 12px;
+  padding: 12px;
+  margin: 10px 0;
+  color: #694611;
+}
+.family .alternative button {
+  margin-top: 8px;
+  display: flex;
+}
+.family .panel {
+  overflow-wrap: anywhere;
+}
+.family .panel form .suggest {
+  color: #0d604d;
+  background: #e0efe8;
+  margin: 4px 0 8px;
+}
+.family .panel select {
+  max-width: 100%;
+}

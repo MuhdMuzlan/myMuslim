@@ -1,0 +1,1329 @@
+@import "@fontsource-variable/plus-jakarta-sans";
+@import "@fontsource-variable/lora";
+.muslim {
+  --green: #006749;
+  background: #f3f7f6;
+  color: #122e2a;
+  min-height: 100vh;
+  font-size: 14px;
+  line-height: 1.45;
+  color-scheme: light;
+}
+.muslim .wrap {
+  width: min(1110px, 93%);
+  margin: auto;
+}
+.muslim h1,
+.muslim h2,
+.muslim h3 {
+  margin: 0;
+  letter-spacing: -0.035em;
+}
+.muslim h1 {
+  font-size: clamp(25px, 4vw, 35px);
+}
+.muslim h2 {
+  font-size: 21px;
+}
+.muslim h3 {
+  font-size: 17px;
+}
+.muslim small,
+.muslim p,
+.muslim footer {
+  display: block;
+  color: #556d68;
+  font-size: 13px;
+}
+.muslim p {
+  margin: 12px 0;
+}
+.muslim a,
+.muslim b {
+  color: var(--green);
+  font-weight: 650;
+  text-decoration: none;
+  font-size: 13px;
+}
+.muslim a:hover {
+  text-decoration: underline;
+}
+.muslim header {
+  background: white;
+  border-bottom: 1px solid #deebe7;
+  padding: 15px 0;
+}
+.muslim .wordmark,
+.muslim nav,
+.muslim nav a,
+.muslim button,
+.muslim .zone,
+.muslim .row,
+.muslim .goal,
+.muslim .entry {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.muslim .wordmark {
+  font-size: 22px;
+  letter-spacing: -1px;
+  color: var(--green);
+}
+.muslim .row,
+.muslim .entry,
+.muslim .goal {
+  justify-content: space-between;
+}
+.muslim nav {
+  gap: 30px;
+}
+.muslim nav svg {
+  width: 17px;
+}
+.muslim .welcome {
+  padding: 26px 0 20px;
+  flex-wrap: wrap;
+}
+.muslim button,
+.muslim input,
+.muslim select {
+  font: inherit;
+  border-radius: 11px;
+  min-height: 42px;
+  padding: 9px 13px;
+  border: 1px solid #dce9e4;
+  background: white;
+  color: #173731;
+}
+.muslim button {
+  cursor: pointer;
+  justify-content: center;
+  font-size: 13px;
+  font-weight: 650;
+  background: #e3f5ec;
+  border: 0;
+  color: var(--green);
+}
+.muslim button:hover,
+.muslim .tools a:hover {
+  box-shadow: inset 0 0 0 2px #50ad87;
+}
+.muslim button[aria-pressed="true"],
+.muslim form button,
+.muslim .counter {
+  background: var(--green);
+  color: white;
+}
+.muslim label {
+  display: block;
+  font-size: 13px;
+  font-weight: 600;
+  margin: 10px 0;
+}
+.muslim input,
+.muslim select {
+  display: block;
+  width: 100%;
+  margin: 5px 0;
+}
+.muslim .zone {
+  max-width: 100%;
+  width: 290px;
+  color: var(--green);
+  margin: 0;
+}
+.muslim .zone select {
+  min-width: 0;
+  text-overflow: ellipsis;
+}
+.muslim .pair,
+.muslim .stack,
+.muslim .times,
+.muslim .tools,
+.muslim .juz {
+  display: grid;
+  gap: 16px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.muslim .wide {
+  grid-template-columns: minmax(0, 1.9fr) minmax(300px, 1fr);
+}
+.muslim .stack {
+  grid-template-columns: 1fr;
+}
+.muslim .box {
+  background: white;
+  padding: 21px;
+  border: 1px solid #dfe9e5;
+  border-radius: 20px;
+  box-shadow: 0 4px 12px #05352605;
+  overflow-wrap: anywhere;
+}
+.muslim .entry,
+.muslim .goal {
+  padding: 9px 0;
+  border-top: 1px solid #739e902e;
+}
+.muslim .entry span {
+  white-space: nowrap;
+}
+.muslim .goal button:first-child {
+  flex: 1;
+  text-align: left;
+  justify-content: start;
+  min-width: 0;
+}
+.muslim .goal button[aria-pressed="true"] span {
+  text-decoration: line-through;
+}
+.muslim .goal button[aria-pressed="true"] small,
+.muslim .counter small {
+  color: white;
+}
+.muslim section {
+  padding-top: 26px;
+}
+.muslim section > .row,
+.muslim section > h2 {
+  margin-bottom: 13px;
+}
+.muslim .juz {
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 8px;
+  margin: 18px 0;
+}
+.muslim progress {
+  width: 100%;
+  accent-color: var(--green);
+  margin: 15px 0;
+}
+.muslim dialog {
+  width: min(430px, 94%);
+  border: 0;
+  border-radius: 20px;
+  padding: 22px;
+  color: #16322d;
+  box-shadow: 0 24px 80px #001d1640;
+}
+.muslim dialog::backdrop {
+  background: #041c18a1;
+}
+.muslim dialog > .row:first-child {
+  margin-bottom: 16px;
+}
+.muslim output {
+  font-size: 18px;
+  font-weight: bold;
+  color: var(--green);
+}
+.muslim .counter,
+.muslim .dial {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  width: 175px;
+  height: 175px;
+  border-radius: 50%;
+  margin: 14px auto;
+  font-size: 34px;
+}
+.muslim .dial {
+  border: 5px double #91b8ac;
+  color: var(--green);
+  font-size: 18px;
+  gap: 12px;
+}
+.muslim table {
+  width: 100%;
+  white-space: nowrap;
+  text-align: left;
+  font-variant-numeric: tabular-nums;
+}
+.muslim td,
+.muslim th {
+  padding: 10px 6px;
+  border-bottom: 1px solid #dce9e4;
+}
+.muslim footer {
+  text-align: center;
+  padding: 30px 0 45px;
+}
+
+.muslim {
+  font-family: "Plus Jakarta Sans Variable", system-ui, sans-serif;
+  background: #f7f8f4;
+  color: #143b35;
+  --green: #096858;
+  --serif: "Lora Variable", Georgia, serif;
+}
+.muslim .wrap {
+  width: min(1140px, 92%);
+}
+.muslim button,
+.muslim input,
+.muslim select {
+  min-height: 44px;
+}
+.muslim :is(button, a, input, select, summary):focus-visible {
+  outline: 3px solid #c98d28;
+  outline-offset: 2px;
+}
+.muslim button {
+  background: #eaf4ef;
+  font-weight: 700;
+}
+.muslim :is(button, a) {
+  transition:
+    background 0.18s,
+    color 0.18s,
+    box-shadow 0.18s;
+}
+.muslim .wordmark {
+  font: 700 24px var(--serif);
+  letter-spacing: -1.2px;
+  color: #085449;
+}
+.muslim .wordmark:hover,
+.muslim nav a:hover {
+  text-decoration: none;
+}
+.muslim .wordmark span {
+  display: grid;
+  place-items: center;
+  width: 37px;
+  height: 37px;
+  border-radius: 14px 14px 14px 4px;
+  background: #08574c;
+  color: #ffdfa0;
+}
+.muslim header {
+  padding: 0;
+}
+.muslim nav a {
+  min-height: 76px;
+  color: #536762;
+  border-bottom: 3px solid transparent;
+  padding-top: 3px;
+  font-size: 14px;
+}
+.muslim nav a[aria-current],
+.muslim nav a:hover {
+  color: var(--green);
+  border-color: var(--green);
+}
+.muslim .account > button,
+.muslim a.primary {
+  background: #075d50;
+  color: white;
+  min-height: 44px;
+  border-radius: 12px;
+  padding: 0 20px;
+  white-space: nowrap;
+  max-width: 190px;
+  overflow: hidden;
+}
+.muslim .bell {
+  background: transparent;
+  position: relative;
+  width: 44px;
+}
+.muslim .bell i {
+  position: absolute;
+  width: 9px;
+  height: 9px;
+  top: 9px;
+  right: 10px;
+  border: 1px solid white;
+  border-radius: 50%;
+  background: #188153;
+}
+.muslim .welcome {
+  padding: 30px 0 4px;
+}
+.muslim h1 {
+  font: 600 clamp(26px, 3vw, 36px) / 1.25 var(--serif);
+  overflow-wrap: anywhere;
+}
+.muslim .today {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  color: #50665e;
+  font-size: 14px;
+  margin-top: 9px;
+}
+.muslim .today span {
+  border-left: 1px solid #b3c5b9;
+  padding-left: 12px;
+  margin-left: 4px;
+}
+.muslim .ramadan,
+.muslim button.ramadan[aria-pressed] {
+  border: 1px solid #dce6de;
+  background: white;
+  color: #37534b;
+  flex: none;
+}
+.muslim .ramadan i {
+  display: block;
+  width: 30px;
+  height: 18px;
+  border-radius: 20px;
+  background: #d5dfdb;
+  padding: 3px;
+}
+.muslim .ramadan i:after {
+  content: "";
+  display: block;
+  background: white;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+}
+.muslim .ramadan[aria-pressed="true"] i {
+  background: #157463;
+}
+.muslim .ramadan[aria-pressed="true"] i:after {
+  margin-left: auto;
+}
+.muslim .heading a,
+.muslim .heading button {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 44px;
+  background: transparent;
+  padding: 0;
+}
+.muslim .heading svg {
+  width: 18px;
+}
+.muslim section {
+  padding-top: 18px;
+  scroll-margin-top: 12px;
+}
+.muslim section > .heading {
+  margin-bottom: 9px;
+}
+.muslim h2 {
+  font-size: 23px;
+  letter-spacing: -0.045em;
+}
+.muslim .box {
+  min-width: 0;
+  border: 1px solid #dfe6df;
+  box-shadow: 0 3px 8px #112e2304;
+}
+.muslim .wide {
+  grid-template-columns: minmax(0, 1.85fr) minmax(340px, 1fr);
+  gap: 22px;
+}
+.muslim .stack {
+  gap: 18px;
+  grid-template-columns: minmax(0, 1fr);
+}
+.muslim .daily {
+  padding: 0;
+  align-self: start;
+}
+.muslim .panorama {
+  background: #084740 url("/sky.svg") right center/auto 100% no-repeat;
+  color: #fff;
+  border-radius: 20px 20px 0 0;
+  min-height: 216px;
+  display: flex;
+  align-items: center;
+  position: relative;
+  isolation: isolate;
+}
+.muslim .sky-copy {
+  padding: 23px 30px;
+  max-width: 69%;
+}
+.muslim .sky-copy > small,
+.muslim .reading-copy small {
+  color: #f8da99;
+  font-size: 12px;
+  text-transform: uppercase;
+  letter-spacing: 0.13em;
+  font-weight: 750;
+}
+.muslim .sky-copy > h3 {
+  font: 550 clamp(28px, 3.3vw, 42px) / 1.2 var(--serif);
+  letter-spacing: -0.045em;
+  margin: 8px 0;
+}
+.muslim .sky-copy > h3 span {
+  color: #ffe0a1;
+  font-variant-numeric: tabular-nums;
+  margin-left: 6px;
+}
+.muslim .sky-copy > p {
+  color: #edf8f4;
+  margin: 5px 0 13px;
+  font-size: 14px;
+}
+.muslim .zone {
+  width: auto;
+  margin: 0;
+}
+.muslim .zone > button {
+  border: 1px solid #ffffff45;
+  background: #ffffff16;
+  color: white;
+  text-align: left;
+}
+.muslim .zone > button svg {
+  flex: none;
+}
+.muslim .places {
+  max-height: 48dvh;
+  overflow: auto;
+}
+.muslim .places button {
+  width: 100%;
+  text-align: left;
+  justify-content: space-between;
+}
+.muslim .places [aria-pressed="true"] small {
+  color: white;
+}
+.muslim .prayers {
+  padding: 7px 24px 4px;
+}
+.muslim .tally,
+.muslim .logline,
+.muslim .checkline,
+.muslim .alert-status,
+.muslim .reading-actions,
+.muslim .reading a,
+.muslim .reading-copy small,
+.muslim .today {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.muslim .tally button,
+.muslim .logline button,
+.muslim .alert-status button {
+  background: transparent;
+  min-width: 44px;
+  padding: 0 6px;
+}
+.muslim .times {
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 9px;
+  margin-top: 6px;
+}
+.muslim .times button {
+  flex-direction: column;
+  padding: 12px 0 10px;
+  border: 1px solid transparent;
+  background: #f6f8f5;
+  gap: 5px;
+  color: #364e47;
+  font-weight: 550;
+}
+.muslim .times strong {
+  font-size: 19px;
+  letter-spacing: -0.045em;
+  font-weight: 750;
+  color: #143b35;
+  font-variant-numeric: tabular-nums;
+}
+.muslim .times button > svg {
+  color: #197565;
+}
+.muslim .times button.next {
+  background: #fff6df;
+  border-color: #efce8a;
+}
+.muslim .times .next > svg {
+  color: #a96714;
+}
+.muslim .times button i {
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  border: 1.5px solid #90a69b;
+  width: 19px;
+  height: 19px;
+  margin-top: 2px;
+}
+.muslim .times button[aria-pressed="true"] {
+  color: #105747;
+  background: #e4f4eb;
+}
+.muslim .times button[aria-pressed="true"] i {
+  background: var(--green);
+  color: white;
+  border: 0;
+}
+.muslim .logline {
+  min-height: 44px;
+  font-size: 13px;
+  flex-wrap: wrap;
+}
+.muslim .logline button:first-of-type {
+  margin-left: auto;
+}
+.muslim .checkline input {
+  width: 20px;
+  height: 20px;
+  accent-color: var(--green);
+}
+.muslim .quiet label {
+  min-width: 0;
+}
+.muslim .reminders {
+  display: flex;
+  flex-direction: column;
+}
+.muslim .reminders > p {
+  max-width: 32ch;
+  margin: 10px 0 16px;
+  font-size: 14px;
+}
+.muslim .alert-status {
+  margin-top: auto;
+  border-top: 1px solid #e7ece8;
+  justify-content: space-between;
+  flex-wrap: wrap;
+}
+.muslim .alert-status button {
+  padding-left: 0;
+}
+.muslim .goal a,
+.muslim .goal button:last-child {
+  min-width: 44px;
+  min-height: 44px;
+  display: grid;
+  place-items: center;
+}
+.muslim .goal span {
+  min-width: 0;
+}
+.muslim .tools {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+  margin: 14px 0;
+}
+.muslim .tools > button {
+  flex-direction: column;
+  gap: 8px;
+  background: none;
+  padding: 4px 0;
+  font-size: 13px;
+  color: #25483e;
+}
+.muslim .tools > button svg {
+  width: 44px;
+  height: 44px;
+  padding: 11px;
+  background: #e2f2eb;
+  color: #096858;
+  border-radius: 15px;
+}
+.muslim .tools > button:nth-of-type(2) svg {
+  background: #fff0d7;
+  color: #975d15;
+}
+.muslim .tools > button:nth-of-type(3) svg {
+  background: #f0eafd;
+  color: #6f52a5;
+}
+.muslim .tools > button:nth-of-type(4) svg {
+  background: #e4eff9;
+  color: #38658e;
+}
+.muslim .utilities > button {
+  border-top: 1px solid #e7ece8;
+  background: transparent;
+  border-radius: 0;
+  width: 100%;
+  padding: 13px 0 0;
+  justify-content: start;
+}
+.muslim .utilities > button svg:last-child {
+  margin-left: auto;
+}
+.muslim .calendar-list {
+  margin-top: 18px;
+}
+.muslim .reading {
+  background: #fff7e4 url("/quran.svg") right 8% top 12px / auto 69% no-repeat;
+  padding: 0;
+  border-color: #eee0c5;
+}
+.muslim .reading-copy {
+  padding: 22px 26px 18px;
+}
+.muslim .reading-copy small {
+  color: #81591f;
+}
+.muslim .reading-copy h3 {
+  font: 600 28px/1.25 var(--serif);
+  margin-top: 10px;
+  max-width: 60%;
+}
+.muslim .reading-copy p {
+  margin: 5px 0 12px;
+}
+.muslim .reading a {
+  width: fit-content;
+  min-height: 44px;
+}
+.muslim .reading-actions {
+  border-top: 1px solid #e7dcc5;
+  padding: 4px 24px;
+  gap: 28px;
+}
+.muslim .family p {
+  font-size: 14px;
+}
+.muslim .circle .juz button {
+  margin: 0;
+}
+.muslim #ibadah > .box {
+  margin-top: 14px;
+}
+.muslim dialog {
+  overflow-wrap: anywhere;
+  max-height: 90dvh;
+  overscroll-behavior: contain;
+}
+.muslim dialog button,
+.muslim details {
+  margin-block: 6px;
+}
+.muslim summary {
+  cursor: pointer;
+  padding: 10px 0;
+  font-weight: 650;
+}
+.muslim .row > div {
+  min-width: 0;
+}
+.muslim .row > button {
+  flex-shrink: 0;
+}
+.muslim dialog .box {
+  padding: 10px;
+  border: 0;
+}
+.muslim dialog input,
+.muslim dialog select {
+  font-size: 16px;
+}
+.muslim .sky-copy dialog small {
+  color: #50665e;
+}
+.muslim .entry {
+  gap: 10px;
+}
+.muslim .entry > div {
+  min-width: 0;
+}
+.muslim .entry a {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+}
+@media (max-width: 1080px) {
+  .muslim .panorama:before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background: linear-gradient(
+      90deg,
+      #074942 8%,
+      #074942b8 46%,
+      transparent 85%
+    );
+    border-radius: inherit;
+  }
+  .muslim .sky-copy {
+    max-width: 80%;
+    padding: 20px;
+  }
+  .muslim .reading {
+    background-size: 39% auto;
+    background-position: right 10px top 25%;
+  }
+  .muslim nav {
+    gap: 16px;
+  }
+  .muslim .wide {
+    gap: 16px;
+    grid-template-columns: minmax(0, 1.6fr) minmax(300px, 1fr);
+  }
+  .muslim .prayers {
+    padding-inline: 15px;
+  }
+  .muslim .times strong {
+    font-size: 17px;
+  }
+}
+@media (max-width: 900px) {
+  .muslim .pair {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .muslim .stack {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .muslim .daily {
+    align-self: stretch;
+  }
+  .muslim header {
+    padding: 11px 0;
+  }
+  .muslim nav {
+    position: fixed;
+    inset: auto 0 0;
+    z-index: 40;
+    background: white;
+    justify-content: space-around;
+    gap: 0;
+    padding: 0 3px env(safe-area-inset-bottom);
+    border-top: 1px solid #dbe6df;
+  }
+  .muslim nav a {
+    flex-direction: column;
+    gap: 5px;
+    min-height: 66px;
+    font-size: 12px;
+    justify-content: center;
+    border-top: 3px solid transparent;
+    border-bottom: 0;
+    padding: 0 3px;
+  }
+  .muslim nav a[aria-current],
+  .muslim nav a:hover {
+    border-top-color: var(--green);
+  }
+  .muslim nav svg {
+    width: 21px;
+    height: 21px;
+  }
+  .muslim .welcome {
+    padding-top: 20px;
+  }
+  .muslim .reading {
+    background-size: auto 65%;
+    background-position: right 8% top 15%;
+  }
+  .muslim footer {
+    padding-bottom: calc(90px + env(safe-area-inset-bottom));
+  }
+  .muslim :focus-visible {
+    scroll-margin-bottom: 90px;
+  }
+  .muslim .panorama:before {
+    display: none;
+  }
+  .muslim .sky-copy {
+    max-width: 65%;
+  }
+  .muslim .times strong {
+    font-size: 19px;
+  }
+}
+@media (max-width: 650px) {
+  .muslim .stack {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 15px;
+  }
+  .muslim .panorama {
+    min-height: 195px;
+    background-position: right -30px center;
+    background-size: auto 93%;
+  }
+  .muslim .panorama:before {
+    display: block;
+    background: linear-gradient(
+      90deg,
+      #074942 8%,
+      #074942e0 41%,
+      transparent 93%
+    );
+  }
+  .muslim .sky-copy {
+    max-width: 73%;
+    padding: 18px;
+  }
+  .muslim .sky-copy > h3 {
+    font-size: 26px;
+  }
+  .muslim .sky-copy > p {
+    font-size: 13px;
+  }
+  .muslim .wordmark {
+    font-size: 20px;
+  }
+  .muslim .wordmark span {
+    width: 33px;
+    height: 33px;
+  }
+  .muslim .welcome {
+    align-items: start;
+    flex-direction: column;
+    gap: 12px;
+  }
+  .muslim .ramadan {
+    font-size: 12px;
+    min-height: 44px;
+  }
+  .muslim .today {
+    font-size: 12px;
+    gap: 5px;
+  }
+  .muslim .today span {
+    padding-left: 6px;
+    margin-left: 1px;
+  }
+  .muslim .box:not(.daily, .reading) {
+    padding: 16px;
+  }
+  .muslim .times {
+    gap: 5px;
+  }
+  .muslim .times button {
+    font-size: 12px;
+    letter-spacing: -0.03em;
+  }
+  .muslim .times strong {
+    font-size: 16px;
+  }
+  .muslim h2 {
+    font-size: 20px;
+  }
+  .muslim .prayers {
+    padding-inline: 10px;
+  }
+  .muslim .reading {
+    background-size: 40% auto;
+    background-position: right 3px top 23%;
+  }
+  .muslim .reading-copy {
+    padding-left: 17px;
+  }
+  .muslim .reading-copy small {
+    letter-spacing: 0.04em;
+  }
+  .muslim .reading-copy h3 {
+    font-size: 23px;
+  }
+  .muslim .reading-actions {
+    gap: 18px;
+    padding-inline: 16px;
+  }
+  .muslim .juz button {
+    padding: 4px;
+  }
+  .muslim .account > button {
+    padding: 0 12px;
+    max-width: 114px;
+  }
+  .muslim section {
+    padding-top: 12px;
+  }
+  .muslim .heading a {
+    font-size: 12px;
+  }
+  .muslim .row.heading {
+    margin-bottom: 6px;
+  }
+  .muslim .zone > button {
+    padding-inline: 9px;
+    font-size: 12px;
+  }
+  .muslim .logline small {
+    font-size: 12px;
+  }
+}
+@media (max-width: 380px) {
+  .muslim .times {
+    gap: 3px;
+  }
+  .muslim .times button {
+    font-size: 11px;
+  }
+  .muslim .times strong {
+    font-size: 14px;
+  }
+  .muslim .prayers {
+    padding-inline: 6px;
+  }
+  .muslim .sky-copy {
+    max-width: 83%;
+    padding: 14px;
+  }
+  .muslim nav a {
+    font-size: 11px;
+  }
+  .muslim .reading-copy small {
+    font-size: 10px;
+  }
+  .muslim dialog {
+    padding: 15px;
+  }
+  .muslim .account > button {
+    max-width: 95px;
+  }
+}
+.muslim #community .entry > div {
+  min-width: 0;
+}
+.muslim #community .entry button {
+  flex-shrink: 0;
+}
+.muslim #community input[type="search"] {
+  font-size: 16px;
+}
+.muslim #community .heading {
+  flex-wrap: wrap;
+}
+.muslim #community .box > label + div {
+  margin-bottom: 18px;
+}
+.muslim .quran-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1.85fr) minmax(310px, 1fr);
+  grid-template-areas: "reading personal" "goals goals";
+  gap: 16px;
+}
+.muslim .reading {
+  grid-area: reading;
+}
+.muslim .private-juz {
+  grid-area: personal;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+.muslim .private-juz progress {
+  height: 12px;
+}
+.muslim .private-juz .row {
+  flex-wrap: wrap;
+}
+.muslim .reading-actions {
+  flex-wrap: wrap;
+  row-gap: 0;
+}
+.muslim .reading-copy p {
+  width: 58%;
+}
+.muslim .reading-copy h3 {
+  text-wrap: balance;
+}
+.muslim .reading-copy .primary {
+  max-width: 100%;
+}
+.muslim .quran-layout > .box:has(details) {
+  padding-bottom: 10px;
+}
+.muslim .heading > a {
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+}
+.muslim .heading {
+  margin-bottom: 6px;
+}
+.muslim .wrap .today {
+  flex-wrap: wrap;
+}
+@media (max-width: 900px) {
+  .muslim .quran-layout {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: "reading" "goals" "personal";
+    gap: 12px;
+  }
+  .muslim .reading-copy {
+    padding-block: 16px 12px;
+  }
+  .muslim .reading-copy h3 {
+    margin-top: 6px;
+  }
+  .muslim .reading-copy p {
+    margin: 4px 0 8px;
+  }
+  .muslim .reading-actions {
+    padding-block: 3px;
+  }
+  .muslim .reading {
+    background-position: right 6% top 14px;
+    background-size: min(37%, 205px) auto;
+  }
+  .muslim .reading-copy small {
+    font-size: 11px;
+  }
+  .muslim section#quran > .row.heading {
+    margin-bottom: 4px;
+  }
+  .muslim .heading h2 {
+    font-size: 22px;
+  }
+}
+@media (max-width: 410px) {
+  .muslim .reading-actions {
+    padding-inline: 12px;
+    gap: 12px;
+  }
+  .muslim .reading-copy p {
+    font-size: 12px;
+    width: 65%;
+  }
+  .muslim .reading-copy .primary {
+    padding-inline: 13px;
+  }
+  .muslim .reading {
+    background-position: right 4px top 9px;
+  }
+  .muslim .welcome.row {
+    padding-top: 13px;
+    gap: 8px;
+    padding-bottom: 8px;
+  }
+  .muslim .welcome.row h1 {
+    font-size: 24px;
+  }
+  .muslim nav a {
+    font-size: clamp(10px, 3.05vw, 12px);
+  }
+}
+.muslim .account-name {
+  max-width: 74px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.muslim .account > button {
+  gap: 4px;
+}
+@media (max-width: 1080px) {
+  .muslim .account-name {
+    display: none;
+  }
+}
+@media (max-width: 370px) {
+  .muslim .wordmark {
+    font-size: 19px;
+    gap: 5px;
+  }
+  .muslim header .row {
+    gap: 5px;
+  }
+  .muslim .account > button {
+    padding-inline: 10px;
+  }
+}
+@media (min-width: 701px) and (max-width: 900px) {
+  .inner-shell .toast {
+    bottom: calc(80px + env(safe-area-inset-bottom));
+  }
+}
+
+.muslim.alert-layer {
+  min-height: 0;
+}
+.muslim .prayer-alert {
+  width: 100%;
+  border-radius: 0;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  text-align: left;
+  padding: 12px clamp(12px, 3vw, 24px);
+  background: #e8f3ed;
+  color: #175749;
+}
+.muslim .prayer-alert strong {
+  margin-left: auto;
+  white-space: nowrap;
+}
+.muslim .prayer-alert svg,
+.muslim .choice input {
+  flex: none;
+}
+.muslim .choice,
+.muslim .privacy-note {
+  padding: 12px;
+  background: #eef6f1;
+  border-radius: 12px;
+  color: #164a40;
+}
+.muslim .choice {
+  cursor: pointer;
+  gap: 12px;
+}
+.muslim .choice input {
+  min-height: 20px;
+  margin: 0;
+}
+.muslim .choice span {
+  min-width: 0;
+}
+.muslim .primary-alert {
+  width: 100%;
+  background: #096858;
+  color: white;
+}
+.muslim .primary-alert:disabled {
+  background: #e2ebe7;
+  color: #4c615a;
+}
+.muslim .alert-actions {
+  flex-wrap: wrap;
+}
+.muslim .quiet label {
+  flex: 1;
+}
+.muslim .quiet input,
+.muslim input[type="datetime-local"] {
+  min-width: 0;
+  max-width: 100%;
+}
+.muslim .field-error {
+  color: #a02d1d;
+  font-weight: 650;
+}
+.muslim input[aria-invalid="true"] {
+  border-color: #ae4232;
+}
+.muslim .times button:disabled {
+  cursor: default;
+  color: #627770;
+}
+.muslim .goal span {
+  overflow-wrap: anywhere;
+}
+@media (max-width: 380px) {
+  .muslim .quiet {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0;
+  }
+  .muslim .quiet label {
+    margin: 4px 0;
+  }
+  .muslim .prayer-alert {
+    font-size: 12px;
+  }
+}
+@media (max-width: 480px) {
+  .muslim.page > .box:has(> .prayers) {
+    padding-inline: 0;
+  }
+  .muslim.page .prayers {
+    padding-inline: 6px;
+  }
+  .muslim .times button span {
+    white-space: nowrap;
+  }
+}
+@media (max-width: 350px) {
+  .muslim.page {
+    padding-inline: 10px;
+  }
+  .muslim .prayers > .row {
+    flex-wrap: wrap;
+    gap: 2px;
+  }
+}
+.muslim .authority-card {
+  margin: 14px 0 2px;
+  padding: 16px;
+  border-radius: 16px;
+  background: #edf5ee;
+}
+.muslim .authority-card strong {
+  display: block;
+  font-size: 16px;
+}
+.muslim a.official-action,
+.muslim a.official-source {
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+.muslim a.official-action {
+  background: #075d4f;
+  color: #fff;
+  justify-content: center;
+  border-radius: 11px;
+  width: 100%;
+  margin: 12px 0 8px;
+}
+.muslim .official-source {
+  margin: 4px 0 12px;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.muslim nav .family-pending {
+  display: inline-grid;
+  place-items: center;
+  min-width: 20px;
+  height: 20px;
+  color: #fff;
+  background: #8f4411;
+  border-radius: 12px;
+  font-weight: 700;
+  font-size: 12px;
+}
+.muslim dialog select {
+  min-width: 0;
+  max-width: 100%;
+  text-overflow: ellipsis;
+}
+
+.muslim .week {
+  margin: 14px 0;
+}
+.week td small {
+  display: none;
+}
+@media (max-width: 800px) {
+  .muslim .week thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    clip-path: inset(50%);
+    overflow: hidden;
+  }
+  .muslim .week table,
+  .muslim .week tbody {
+    display: block;
+  }
+  .muslim .week tr {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 5px;
+    padding: 8px 0;
+    border-bottom: 1px solid #dbe6df;
+  }
+  .muslim .week tr:last-child {
+    border: none;
+  }
+  .muslim .week th,
+  .muslim .week td {
+    border: 0;
+    padding: 3px 0;
+    font-size: 14px;
+  }
+  .muslim .week th {
+    grid-column: 1/-1;
+    color: #096858;
+  }
+  .muslim .week td small {
+    display: block;
+    font-size: 11px;
+  }
+}

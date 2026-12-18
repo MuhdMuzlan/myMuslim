@@ -1,0 +1,58 @@
+.card {
+  background: linear-gradient(120deg, #f0f8f2, #fffdf6);
+  border: 1px solid #d1e2d9;
+  border-radius: 20px;
+  min-width: 0;
+  padding: 12px 16px;
+  grid-column: 1/-1;
+  align-self: start;
+}
+.title,
+.title a,
+.card .resume,
+.card .tasks button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.card .title {
+  justify-content: space-between;
+  flex-wrap: wrap;
+  padding-bottom: 6px;
+}
+.card .title h3 {
+  margin: 0;
+}
+.card .title a {
+  font-size: 12px;
+  color: #20584c;
+  min-height: 40px;
+}
+.card .resume,
+.card .tasks button {
+  width: 100%;
+  border: none;
+  border-top: 1px solid #d9e6db;
+  border-radius: 0;
+  background: transparent;
+  color: #146352;
+  text-align: left;
+  padding: 10px 2px;
+  font-size: 12px;
+  font-weight: 600;
+}
+.card span {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.card b {
+  display: block;
+  color: #153a31;
+  font-size: 14px;
+  margin-top: 3px;
+}
+.card .resume:hover,
+.card .tasks button:hover {
+  background: #e3f1e6;
+}

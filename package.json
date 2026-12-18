@@ -1,0 +1,43 @@
+{
+  "name": "quran-companion",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "dev": "next dev --turbopack",
+    "build": "next build",
+    "start": "next start",
+    "typecheck": "tsc --noEmit",
+    "db:local": "node --env-file=.env.local scripts/database.mjs",
+    "db:migrate": "node --env-file-if-exists=.env.local scripts/migrate.mjs",
+    "worker": "node --env-file-if-exists=.env.local scripts/worker.mjs",
+    "keys": "node scripts/keys.mjs",
+    "test": "node --test tests/*.mjs",
+    "test:accounts": "node --env-file=.env.local scripts/integration.mjs",
+    "preview": "next start -H 127.0.0.1 -p 3217"
+  },
+  "dependencies": {
+    "@fontsource-variable/lora": "^5.3.1",
+    "@fontsource-variable/plus-jakarta-sans": "^5.3.1",
+    "@fontsource/amiri-quran": "^5.3.1",
+    "better-auth": "^1.7.30",
+    "lucide-react": "^0.468.0",
+    "next": "16.5.1",
+    "pg": "^8.23.1",
+    "react": "19.2.9",
+    "react-dom": "19.2.9",
+    "web-push": "^4.0.0",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.2",
+    "@types/pg": "^8.23.1",
+    "@types/react": "^19.0.3",
+    "@types/react-dom": "^19.0.2",
+    "@types/web-push": "^3.6.4",
+    "embedded-postgres": "^19.0.0-beta.20",
+    "typescript": "^5.7.2"
+  },
+  "engines": {
+    "node": ">=24"
+  }
+}

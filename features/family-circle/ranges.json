@@ -1,0 +1,302 @@
+[
+  {
+    "first": {
+      "chapter": 1,
+      "verse": 1
+    },
+    "last": {
+      "chapter": 2,
+      "verse": 141
+    }
+  },
+  {
+    "first": {
+      "chapter": 2,
+      "verse": 142
+    },
+    "last": {
+      "chapter": 2,
+      "verse": 252
+    }
+  },
+  {
+    "first": {
+      "chapter": 2,
+      "verse": 253
+    },
+    "last": {
+      "chapter": 3,
+      "verse": 92
+    }
+  },
+  {
+    "first": {
+      "chapter": 3,
+      "verse": 93
+    },
+    "last": {
+      "chapter": 4,
+      "verse": 23
+    }
+  },
+  {
+    "first": {
+      "chapter": 4,
+      "verse": 24
+    },
+    "last": {
+      "chapter": 4,
+      "verse": 147
+    }
+  },
+  {
+    "first": {
+      "chapter": 4,
+      "verse": 148
+    },
+    "last": {
+      "chapter": 5,
+      "verse": 81
+    }
+  },
+  {
+    "first": {
+      "chapter": 5,
+      "verse": 82
+    },
+    "last": {
+      "chapter": 6,
+      "verse": 110
+    }
+  },
+  {
+    "first": {
+      "chapter": 6,
+      "verse": 111
+    },
+    "last": {
+      "chapter": 7,
+      "verse": 87
+    }
+  },
+  {
+    "first": {
+      "chapter": 7,
+      "verse": 88
+    },
+    "last": {
+      "chapter": 8,
+      "verse": 40
+    }
+  },
+  {
+    "first": {
+      "chapter": 8,
+      "verse": 41
+    },
+    "last": {
+      "chapter": 9,
+      "verse": 92
+    }
+  },
+  {
+    "first": {
+      "chapter": 9,
+      "verse": 93
+    },
+    "last": {
+      "chapter": 11,
+      "verse": 5
+    }
+  },
+  {
+    "first": {
+      "chapter": 11,
+      "verse": 6
+    },
+    "last": {
+      "chapter": 12,
+      "verse": 52
+    }
+  },
+  {
+    "first": {
+      "chapter": 12,
+      "verse": 53
+    },
+    "last": {
+      "chapter": 14,
+      "verse": 52
+    }
+  },
+  {
+    "first": {
+      "chapter": 15,
+      "verse": 1
+    },
+    "last": {
+      "chapter": 16,
+      "verse": 128
+    }
+  },
+  {
+    "first": {
+      "chapter": 17,
+      "verse": 1
+    },
+    "last": {
+      "chapter": 18,
+      "verse": 74
+    }
+  },
+  {
+    "first": {
+      "chapter": 18,
+      "verse": 75
+    },
+    "last": {
+      "chapter": 20,
+      "verse": 135
+    }
+  },
+  {
+    "first": {
+      "chapter": 21,
+      "verse": 1
+    },
+    "last": {
+      "chapter": 22,
+      "verse": 78
+    }
+  },
+  {
+    "first": {
+      "chapter": 23,
+      "verse": 1
+    },
+    "last": {
+      "chapter": 25,
+      "verse": 20
+    }
+  },
+  {
+    "first": {
+      "chapter": 25,
+      "verse": 21
+    },
+    "last": {
+      "chapter": 27,
+      "verse": 55
+    }
+  },
+  {
+    "first": {
+      "chapter": 27,
+      "verse": 56
+    },
+    "last": {
+      "chapter": 29,
+      "verse": 45
+    }
+  },
+  {
+    "first": {
+      "chapter": 29,
+      "verse": 46
+    },
+    "last": {
+      "chapter": 33,
+      "verse": 30
+    }
+  },
+  {
+    "first": {
+      "chapter": 33,
+      "verse": 31
+    },
+    "last": {
+      "chapter": 36,
+      "verse": 27
+    }
+  },
+  {
+    "first": {
+      "chapter": 36,
+      "verse": 28
+    },
+    "last": {
+      "chapter": 39,
+      "verse": 31
+    }
+  },
+  {
+    "first": {
+      "chapter": 39,
+      "verse": 32
+    },
+    "last": {
+      "chapter": 41,
+      "verse": 46
+    }
+  },
+  {
+    "first": {
+      "chapter": 41,
+      "verse": 47
+    },
+    "last": {
+      "chapter": 45,
+      "verse": 37
+    }
+  },
+  {
+    "first": {
+      "chapter": 46,
+      "verse": 1
+    },
+    "last": {
+      "chapter": 51,
+      "verse": 30
+    }
+  },
+  {
+    "first": {
+      "chapter": 51,
+      "verse": 31
+    },
+    "last": {
+      "chapter": 57,
+      "verse": 29
+    }
+  },
+  {
+    "first": {
+      "chapter": 58,
+      "verse": 1
+    },
+    "last": {
+      "chapter": 66,
+      "verse": 12
+    }
+  },
+  {
+    "first": {
+      "chapter": 67,
+      "verse": 1
+    },
+    "last": {
+      "chapter": 77,
+      "verse": 50
+    }
+  },
+  {
+    "first": {
+      "chapter": 78,
+      "verse": 1
+    },
+    "last": {
+      "chapter": 114,
+      "verse": 6
+    }
+  }
+]
