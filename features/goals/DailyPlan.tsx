@@ -5,13 +5,15 @@ import { useRef, useState } from "react";
 import {
   BookOpen,
   Brain,
-  GraduationCap,
   SlidersHorizontal,
   ChevronRight,
 } from "lucide-react";
-import { tracks, counts, dueCards, offset, passageProgress } from "./model";
+import { counts, dueCards, offset, passageProgress } from "./model";
 import { useJournal } from "./useJournal";
 import styles from "./DailyPlan.module.css";
+
+const activeTracks = ["read", "recall"] as const;
+
 export function DailyPlan() {
   const { journal, goals, setGoals } = useJournal();
   const dialog = useRef<HTMLDialogElement>(null);
@@ -23,16 +25,15 @@ export function DailyPlan() {
   const max = chapterCatalog[surah - 1]?.verseCount;
   const [opening, setOpening] = useState(0);
   const done = counts(journal);
-  const labels = { read: "Ayat read", recall: "Hafazan", lessons: "Lessons" };
+  const labels = { read: "Ayat read", recall: "Hafazan" };
   const links = {
     read: "/read",
     recall: "/hafazan",
-    lessons: "/learn",
   };
-  const icons = { read: BookOpen, recall: Brain, lessons: GraduationCap };
+  const icons = { read: BookOpen, recall: Brain };
   const week = { ...journal.history, [journal.day]: done };
   const active = Object.values(week).filter((row) =>
-    tracks.some((k) => row[k] > 0),
+    activeTracks.some((k) => row[k] > 0),
   ).length;
   return (
     <article className={"box " + styles.plan}>
@@ -51,7 +52,7 @@ export function DailyPlan() {
         </button>
       </div>
       <div className={styles.grid}>
-        {tracks.map((k) => {
+        {activeTracks.map((k) => {
           const Icon = icons[k],
             goal = goals[k],
             met = goal > 0 && done[k] >= goal;
@@ -89,10 +90,8 @@ export function DailyPlan() {
                     : done[k] >= goal
                       ? "Target · " + goal
                       : k === "read"
-                        ? "Mark each ayah as read"
-                        : k === "recall"
-                          ? "Reveal and rate"
-                          : "Study or review"}
+                        ? "Read or recite live"
+                        : "Live recall & review"}
               </small>
             </Link>
           );
@@ -131,7 +130,7 @@ export function DailyPlan() {
               return (
                 <div
                   key={day}
-                  data-active={!!row && tracks.some((k) => row[k] > 0)}
+                  data-active={!!row && activeTracks.some((k) => row[k] > 0)}
                 >
                   <strong>
                     {new Date(day).toLocaleDateString("en-GB", {
@@ -142,13 +141,8 @@ export function DailyPlan() {
                     })}
                   </strong>
                   <span>
-                    {row && tracks.some((k) => row[k] > 0)
-                      ? row.read +
-                        " read · " +
-                        row.recall +
-                        " practised · " +
-                        row.lessons +
-                        " lessons"
+                    {row && activeTracks.some((k) => row[k] > 0)
+                      ? row.read + " read · " + row.recall + " practised"
                       : "No activity"}
                   </span>
                 </div>
@@ -171,7 +165,7 @@ export function DailyPlan() {
               ...goals,
               read: Number(form.get("read")),
               recall: Number(form.get("recall")),
-              lessons: Number(form.get("lessons")),
+              lessons: goals.lessons,
               reviewsOnly: surah ? false : goals.reviewsOnly,
               passage: surah
                 ? {
@@ -184,24 +178,22 @@ export function DailyPlan() {
             dialog.current?.close();
           }}
         >
-          <h3>Daily learning goals</h3>
+          <h3>Daily Quran goals</h3>
           <p>
             Choose your pace. Set a goal to zero to track without a target. Each
-            ayah or lesson counts once per activity per day, resetting at
-            midnight in Malaysia.
+            ayah counts once per activity per day, resetting at midnight in
+            Malaysia.
           </p>
-          {tracks.map((k) => (
+          {activeTracks.map((k) => (
             <label key={k}>
               {k === "recall"
                 ? "Ayat to practise from memory"
-                : k === "lessons"
-                  ? "Lessons or reviews"
-                  : "Ayat to read"}
+                : "Ayat to read"}
               <input
                 required
                 type="number"
                 min={0}
-                max={k === "lessons" ? 4 : 6236}
+                max={6236}
                 name={k}
                 defaultValue={goals[k]}
               />

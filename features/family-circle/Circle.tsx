@@ -206,7 +206,7 @@ export function Circle({ today }: { today: HTMLDivElement | null }) {
       <article id="family-board" className={"box " + s.family}>
         <div className={s.bar}>
           <h3>
-            <Users size={20} /> Family Tadarus
+            <Users size={20} /> Tadarus Groups
           </h3>
           {profile && group && (
             <div className={s.actions}>
@@ -389,10 +389,10 @@ export function Circle({ today }: { today: HTMLDivElement | null }) {
         {!profile || group === null ? (
           <div className={s.welcome}>
             <div>
-              <h4>Read towards a family khatam</h4>
+              <h4>Create or join a Tadarus group</h4>
               <p>
-                Divide 30 juz, pick up a relative’s unfinished reading and
-                celebrate together.
+                Start a shared 30-juz khatam circle, invite family or friends
+                with private single-use codes, and coordinate reading together.
               </p>
               <small>{privacy}</small>
             </div>
@@ -404,7 +404,7 @@ export function Circle({ today }: { today: HTMLDivElement | null }) {
                     ?.click()
                 }
               >
-                Members · Sign in to share <ArrowRight size={16} />
+                Sign in to create a Tadarus group <ArrowRight size={16} />
               </button>
             ) : (
               <div className={s.actions}>
@@ -412,10 +412,14 @@ export function Circle({ today }: { today: HTMLDivElement | null }) {
                   <Popup
                     key={action}
                     title={
-                      action === "create" ? "Create a circle" : "Join a circle"
+                      action === "create"
+                        ? "Create a Tadarus group"
+                        : "Join a Tadarus group"
                     }
                     label={
-                      action === "create" ? "Create circle" : "Join circle"
+                      action === "create"
+                        ? "Create Tadarus group"
+                        : "Join with code"
                     }
                   >
                     <p>{privacy}</p>
@@ -430,7 +434,7 @@ export function Circle({ today }: { today: HTMLDivElement | null }) {
                     >
                       <label>
                         {action === "create"
-                          ? "Circle name"
+                          ? "Group name"
                           : "Invitation code"}
                         <input
                           required
@@ -439,7 +443,7 @@ export function Circle({ today }: { today: HTMLDivElement | null }) {
                         />
                       </label>
                       <button disabled={saving}>
-                        {action === "create" ? "Create" : "Join"}
+                        {action === "create" ? "Create group" : "Join group"}
                       </button>
                     </form>
                     {status}

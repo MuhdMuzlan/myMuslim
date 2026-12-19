@@ -55,8 +55,8 @@ export function Account() {
             return;
           }
           const callbackURL = alerts.returnToAlerts
-            ? "/?setup=alerts#ibadah"
-            : "/?setup=review";
+            ? "/?setup=alerts#prayer"
+            : "/";
           const result = await api(
             mode === "Sign in" ? "auth/sign-in/email" : "auth/sign-up/email",
             { email, password, name: name || undefined, callbackURL },
@@ -129,41 +129,22 @@ export function Account() {
             <small>Account ID · {profile.id}</small>
 
             <p>
-              Choose reminders individually. Other guest progress fills missing
-              categories only.
+              Import saved guest Quran progress, bookmarks, and prayer area into
+              missing categories in your account.
             </p>
-            <button
-              onClick={(e) => {
-                e.currentTarget.closest("dialog")?.close();
-                alerts.review();
-              }}
-            >
-              Review guest reminders
-            </button>
             <button
               disabled={waiting}
               onClick={() =>
                 run(async () => {
-                  if (
-                    confirm(
-                      "Import missing guest progress, excluding reminders?",
-                    )
-                  ) {
+                  if (confirm("Import missing guest progress into your account?")) {
                     const result = await api("account", guestEntries(), "PUT");
-                    alert(
-                      "Imported " +
-                        result.imported +
-                        " records." +
-                        (result.skipped
-                          ? " Your existing Qada balance was kept."
-                          : ""),
-                    );
+                    alert("Imported " + result.imported + " records.");
                     location.reload();
                   }
                 })
               }
             >
-              Import other guest progress
+              Import guest progress
             </button>
             <button
               onClick={() =>

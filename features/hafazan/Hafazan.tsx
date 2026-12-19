@@ -259,11 +259,6 @@ export function Hafazan() {
           </>
         )}
       </div>
-      {!session && (
-        <Link href="/family-hafazan" style={{ marginBottom: 12 }}>
-          Practise together · Family Hafazan
-        </Link>
-      )}
       <dialog ref={planner} aria-labelledby="plan-heading">
         <Planner
           key={opening}

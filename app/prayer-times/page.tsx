@@ -5,13 +5,15 @@ import {
   PrayerBanner,
 } from "@/features/prayer-times/Prayer";
 import { names } from "@/features/prayer-times/schedule";
-import { hijri } from "@/features/islamic-dates/Dates";
+import { hijri } from "@/features/prayer-times/hijri";
+import { AdzanPanel } from "@/features/adzan/AdzanPanel";
 import "../(home)/home.css";
+
 export default function Timetable() {
   const p = usePrayer();
   return (
     <div className="muslim page">
-      <h1>Prayer times</h1>
+      <h1>Prayer times &amp; Adzan</h1>
       <PrayerBanner p={p} />
       <p>{p.today ? hijri(p.today.hijri) + " · " : ""}Malaysia time</p>
       <a
@@ -22,6 +24,10 @@ export default function Timetable() {
       >
         Check prayer times on JAKIM e-Solat ↗
       </a>
+
+      <div style={{ margin: "16px 0" }}>
+        <AdzanPanel />
+      </div>
 
       {p.today && (
         <section className="box week">

@@ -1,7 +1,8 @@
 import Link from "next/link";
-import { ArrowRight, Headphones, GraduationCap, BookOpen } from "lucide-react";
+import { ArrowRight, Brain, Headphones, BookOpen, Mic } from "lucide-react";
 import { usePosition } from "./usePosition";
 import { chapterCatalog } from "@/lib/quran-data.json";
+
 export function Continue() {
   const { position, saved } = usePosition();
   const chapter = chapterCatalog[(position?.chapter ?? 1) - 1];
@@ -17,30 +18,35 @@ export function Continue() {
         <p>
           Surah {chapter.id} · Ayah {verse} of {chapter.verseCount}
         </p>
-        <Link className="primary" href="/read">
-          {saved ? "Resume reading" : "Open Quran"}
-          <ArrowRight size={16} />
-        </Link>
+        <div className="row" style={{ gap: 8, flexWrap: "wrap" }}>
+          <Link className="primary" href="/read">
+            {saved ? "Resume reading" : "Open Quran"}
+            <ArrowRight size={16} />
+          </Link>
+          <Link href="/read?voice=1">
+            <Mic size={16} aria-hidden="true" />
+            Live recite
+          </Link>
+        </div>
       </div>
       <div className="reading-actions">
-        <Link href="/audio">
-          <Headphones size={18} />
-          Audio
-        </Link>
         <Link href="/mushaf">
           <BookOpen size={18} />
           Mushaf
         </Link>
-        <Link href={"/studio?chapter=" + chapter.id + "&verse=" + verse}>
-          <Headphones size={18} />
-          Practise ayah
+        <Link href="/hafazan">
+          <Brain size={18} />
+          Hafazan
         </Link>
-        <Link href="/learn">
-          <GraduationCap size={19} />
-          Lessons
+        <Link href="/audio">
+          <Headphones size={18} />
+          Audio
+        </Link>
+        <Link href="/read?voice=1">
+          <Mic size={18} />
+          Voice check
         </Link>
       </div>
     </article>
   );
 }
-

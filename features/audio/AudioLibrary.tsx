@@ -531,8 +531,8 @@ export function AudioLibrary({ host }: { host: HTMLDivElement | null }) {
             )}
             <div className={css.row}>
               <Link href={"/read?bookmark=" + chapter + ":1"}>Read surah</Link>
-              <Link href={"/studio?chapter=" + chapter + "&verse=1"}>
-                Follow in Studio
+              <Link href={"/read?bookmark=" + chapter + ":1&voice=1"}>
+                Live recite
               </Link>
             </div>
           </section>

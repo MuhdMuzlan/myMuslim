@@ -1,9 +1,7 @@
 import { useEffect, useState, useRef, createContext, useContext } from "react";
 import { Bell, X } from "lucide-react";
-import { Review } from "../reminders/Review";
-import { guestReminders, missing } from "../reminders/merge";
 import { useSaved } from "../useSaved";
-import { api, read } from "../account/storage";
+import { api } from "../account/storage";
 import { useAccount } from "../account/Session";
 function supported() {
   return (
@@ -45,25 +43,19 @@ export function AlertCenter({ children }: { children: React.ReactNode }) {
   const zone = area?.zone;
   const { publicKey, profile } = useAccount();
   const dialog = useRef<HTMLDialogElement>(null);
-  const [active, enable] = useState(false),
-    [available, allow] = useState(false),
-    [busy, wait] = useState(false);
-  const [prompt, ask] = useState(false);
+  const [active, enable] = useState(false);
+  const [available, allow] = useState(false);
+  const [busy, wait] = useState(false);
   const [family, setFamily] = useState(false),
     [familySaved, saveFamily] = useState(false);
-  const [reviewing, review] = useState(false);
   const [returnToAlerts, returnAfterLogin] = useState(false);
   const [failed, fail] = useState(false);
   const [checking, loading] = useState(!!profile);
   const [attempt, retry] = useState(0);
-  const [summary, report] = useState("");
   const [included, include] = useState(false);
-  function open(asReview = false) {
-    ask(false);
-    review(asReview);
+  function open() {
     setFamily(familySaved);
     set("");
-    report("");
     check(included);
     from(saved[0]);
     to(saved[1]);
@@ -74,16 +66,10 @@ export function AlertCenter({ children }: { children: React.ReactNode }) {
     if (!profile) return;
     const url = new URL(location.href);
     const setup = url.searchParams.get("setup");
-    if (setup !== "alerts" && setup !== "review") return;
+    if (setup !== "alerts") return;
     url.searchParams.delete("setup");
     history.replaceState(history.state, "", url);
-    const hasGuests =
-      missing(JSON.parse(read("myMuslim:goals") || "[]"), guestReminders())
-        .length > 0;
-    if (hasGuests || setup === "alerts") {
-      open();
-      ask(hasGuests);
-    }
+    open();
   }, [profile]);
   const [message, set] = useState("");
   const [prayers, check] = useState(false);
@@ -207,62 +193,25 @@ export function AlertCenter({ children }: { children: React.ReactNode }) {
         returnToAlerts,
         quiet,
         open: () => open(),
-        review: () => open(true),
+        review: () => open(),
       }}
     >
       {children}
       <div className="muslim alert-layer">
-        <dialog
-          ref={dialog}
-          aria-label={
-            reviewing ? "Review guest reminders" : "Notification settings"
-          }
-        >
+        <dialog ref={dialog} aria-label="Notification settings">
           <div className="row">
-            <h2>{reviewing ? "Review guest reminders" : "Notifications"}</h2>
+            <h2>Adzan &amp; Tadarus alerts</h2>
             <button aria-label="Close" onClick={() => dialog.current?.close()}>
               <X size={18} />
             </button>
           </div>
-          {prompt ? (
-            <>
-              <p>
-                There are guest reminders on this browser. Review them privately
-                before copying any into your account.
-              </p>
-              <button
-                className="primary-alert"
-                onClick={() => {
-                  ask(false);
-                  review(true);
-                }}
-              >
-                Review reminders
-              </button>
-              <button onClick={() => ask(false)}>Skip to settings</button>
-            </>
-          ) : reviewing ? (
-            <Review
-              finish={(text) => {
-                report(text);
-                review(false);
-                dialog.current?.scrollTo(0, 0);
-              }}
-            />
-          ) : (
-            <>
-              {summary && (
-                <p className="privacy-note" role="status">
-                  {summary}
-                </p>
-              )}
+          <>
               {!profile ? (
                 <>
                   <p>
-                    Sign in for device alerts. You can choose which guest
-                    reminders to copy and confirm your district in your account.
-                    As a guest, use the calendar button next to a reminder or
-                    event to import an alert.
+                    Sign in to enable background Web Push alerts for Adzan
+                    prayer times and Tadarus group updates on this device.
+                    In-app Adzan reminders work right away even as a guest.
                   </p>
                   <button
                     onClick={() => {
@@ -287,16 +236,15 @@ export function AlertCenter({ children }: { children: React.ReactNode }) {
                 </>
               ) : !available ? (
                 <p>
-                  Push is unavailable here. Check browser permissions or use
-                  calendar alerts. On iPhone, open the app from your Home
-                  Screen.
+                  Push is unavailable here. Check browser permissions; on
+                  iPhone, open the app from your Home Screen.
                 </p>
               ) : (
                 <>
                   <p>
                     {active
-                      ? "Daily reminders and saved events are enabled on this device."
-                      : "Enable alerts for daily reminders and saved events."}{" "}
+                      ? "Background push alerts are enabled on this device."
+                      : "Enable background push alerts for Adzan prayer times and Tadarus groups."}{" "}
                     Test alerts bypass quiet hours.
                   </p>
                   <label className="checkline choice">
@@ -307,16 +255,16 @@ export function AlertCenter({ children }: { children: React.ReactNode }) {
                       onChange={(e) => check(e.target.checked)}
                     />
                     <span>
-                      Prayer alerts{zone ? " · " + zone : ""}
+                      Adzan prayer alerts{zone ? " · " + zone : ""}
                       <small>
                         {zone
-                          ? "Five daily prayers · Malaysia time"
-                          : "Choose your district first"}
+                          ? "Follows your Adzan prayer selection & timing · Malaysia time"
+                          : "Choose your prayer area first"}
                       </small>
                     </span>
                   </label>
                   {!zone && (
-                    <a href="/#ibadah" onClick={() => dialog.current?.close()}>
+                    <a href="/#prayer" onClick={() => dialog.current?.close()}>
                       Go to prayer area
                     </a>
                   )}
@@ -327,10 +275,10 @@ export function AlertCenter({ children }: { children: React.ReactNode }) {
                       onChange={(e) => setFamily(e.target.checked)}
                     />
                     <span>
-                      Family alerts
+                      Tadarus group alerts
                       <small>
-                        Surah Night starts and handoff requests · No names or
-                        ayat on the lock screen
+                        Surah Night starts and juz handoff requests · No names
+                        or ayat on the lock screen
                       </small>
                     </span>
                   </label>
@@ -386,7 +334,6 @@ export function AlertCenter({ children }: { children: React.ReactNode }) {
               )}
               <p role="status">{busy ? "Working…" : message}</p>
             </>
-          )}
         </dialog>
       </div>
     </Context.Provider>

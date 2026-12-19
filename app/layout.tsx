@@ -7,7 +7,8 @@ import { ServiceWorkerRegister } from "@/components/ServiceWorkerRegister";
 
 export const metadata: Metadata = {
   title: "myMuslim",
-  description: "Prayer times, daily ibadah, community and Quran learning.",
+  description:
+    "Al-Quran reading with live voice tracking, Hafazan, Tadarus groups, prayer times and Adzan reminders.",
   applicationName: "myMuslim",
   manifest: "/manifest.webmanifest",
   icons: { icon: "/icon.svg", apple: "/icon.svg" },

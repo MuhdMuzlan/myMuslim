@@ -1,15 +1,15 @@
 "use client";
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { BookOpen, House, Landmark, MoonStar, Users } from "lucide-react";
+import { BookOpen, Brain, Clock, MoonStar, Users } from "lucide-react";
 import { Account } from "@/features/account/Account";
 import { AlertButton } from "@/features/notifications/Notifications";
 
 const sections = [
-  ["home", "Home", House],
-  ["ibadah", "myIbadah", Landmark],
-  ["quran", "myQuran", BookOpen],
-  ["community", "myCommunity", Users],
+  ["quran", "Quran", BookOpen, "/#quran"],
+  ["hafazan", "Hafazan", Brain, "/hafazan"],
+  ["tadarus", "Tadarus", Users, "/#tadarus"],
+  ["prayer", "Prayer", Clock, "/#prayer"],
 ] as const;
 
 export function PrimaryHeader({
@@ -28,17 +28,17 @@ export function PrimaryHeader({
   return (
     <header>
       <div className="wrap row">
-        <Link href="/#home" className="wordmark" aria-label="myMuslim home">
+        <Link href="/#quran" className="wordmark" aria-label="myMuslim home">
           <span>
             <MoonStar size={23} />
           </span>
           myMuslim
         </Link>
         <nav aria-label="Primary">
-          {sections.map(([id, title, Icon]) => {
+          {sections.map(([id, title, Icon, href]) => {
             const content = (
               <>
-                {id === "community" && pending > 0 ? (
+                {id === "tadarus" && pending > 0 ? (
                   <span
                     className="family-pending"
                     aria-label={pending + " pending handoffs"}
@@ -52,7 +52,8 @@ export function PrimaryHeader({
               </>
             );
             const current = active === id ? "location" : undefined;
-            return onSelect ? (
+            const isAnchor = href.startsWith("/#");
+            return onSelect && isAnchor ? (
               <a
                 key={id}
                 href={"#" + id}
@@ -67,7 +68,6 @@ export function PrimaryHeader({
                   )
                     return;
                   event.preventDefault();
-                  // Keep the App Router's history entry when moving between dashboard anchors.
                   if (location.hash !== "#" + id)
                     window.history.pushState(null, "", "#" + id);
                   onSelect(id);
@@ -79,7 +79,7 @@ export function PrimaryHeader({
                 {content}
               </a>
             ) : (
-              <Link key={id} href={"/#" + id} aria-current={current}>
+              <Link key={id} href={href} aria-current={current}>
                 {content}
               </Link>
             );
