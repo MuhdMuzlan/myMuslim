@@ -1,0 +1,643 @@
+/* ── Dedicated /lock configuration page ── */
+.head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 14px;
+  margin-bottom: 18px;
+}
+
+.head p {
+  margin: 6px 0 0;
+  max-width: 64ch;
+}
+
+.hero {
+  background:
+    radial-gradient(circle at 92% 8%, #256452, transparent 52%),
+    linear-gradient(135deg, #083f38, #0c5347);
+  color: #ffffff;
+  border-radius: 22px;
+  padding: clamp(18px, 3vw, 28px);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 18px;
+  margin-bottom: 18px;
+}
+
+.heroMeta {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+  flex: 1 1 300px;
+}
+
+.heroEyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 12px;
+  font-weight: 750;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: #f8da99;
+}
+
+.heroTitle {
+  font: 600 clamp(22px, 3vw, 30px) / 1.2 var(--serif);
+  margin: 0;
+  color: #ffffff;
+}
+
+.heroSub {
+  margin: 0;
+  color: #dff0e8 !important;
+  font-size: 14px !important;
+}
+
+.heroActions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+
+:global(.muslim) .masterBtn {
+  min-height: 44px;
+  padding: 0 18px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.42);
+  background: rgba(255, 255, 255, 0.14);
+  color: #ffffff;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+}
+
+:global(.muslim) .masterBtn[aria-pressed="true"] {
+  background: #ffdf9e;
+  color: #103a31;
+  border-color: #ffdf9e;
+}
+
+:global(.muslim) .previewBtn {
+  min-height: 44px;
+  padding: 0 18px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.45);
+  background: rgba(8, 28, 23, 0.56);
+  color: #ffffff;
+  font-weight: 650;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  cursor: pointer;
+}
+
+:global(.muslim) .previewBtn:hover {
+  background: rgba(8, 28, 23, 0.78);
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+  gap: 18px;
+  align-items: start;
+}
+
+.stack {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  min-width: 0;
+}
+
+.cardHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+
+.cardHead h2 {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 18px;
+  margin: 0;
+}
+
+.segment {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  margin: 10px 0 14px;
+}
+
+.segment button {
+  min-height: 44px;
+  border-radius: 12px;
+  border: 1px solid #d5e4dd;
+  background: #f3f8f5;
+  color: #17463b;
+  font-weight: 650;
+}
+
+.segment button[aria-pressed="true"] {
+  background: #096858;
+  color: #ffffff;
+  border-color: #096858;
+}
+
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 8px 0 14px;
+}
+
+.chip {
+  min-height: 40px;
+  padding: 0 14px;
+  border-radius: 999px;
+  border: 1px solid #d2e2db;
+  background: #f2f7f4;
+  color: #18473c;
+  font-weight: 650;
+}
+
+.chip[aria-pressed="true"] {
+  background: #096858;
+  color: #ffffff;
+  border-color: #096858;
+}
+
+.previewPill {
+  padding: 12px 14px;
+  border-radius: 14px;
+  background: #eef6f2;
+  border: 1px solid #d4e6de;
+  color: #124036;
+  font-size: 13px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.previewPill strong {
+  color: #09594b;
+}
+
+.scheduleList {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-bottom: 14px;
+}
+
+.scheduleRow {
+  border: 1px solid #dce8e2;
+  background: #f9fbfa;
+  border-radius: 15px;
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.scheduleTop {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.scheduleInfo {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.scheduleTime {
+  font-size: 20px;
+  font-weight: 750;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.03em;
+  color: #103b32;
+}
+
+.scheduleControls {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.dayRow {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.dayBtn {
+  min-height: 36px;
+  min-width: 42px;
+  padding: 0 8px;
+  border-radius: 10px;
+  font-size: 12px;
+  font-weight: 650;
+  border: 1px solid #d4e3dc;
+  background: #ffffff;
+  color: #31544b;
+}
+
+.dayBtn[aria-pressed="true"] {
+  background: #096858;
+  color: #ffffff;
+  border-color: #096858;
+}
+
+.addForm {
+  border-top: 1px solid #dce8e2;
+  padding-top: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.formRow {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.permList {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: 10px;
+}
+
+.permRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: #f3f8f5;
+  border: 1px solid #dce8e2;
+}
+
+.permBadge {
+  font-size: 12px;
+  font-weight: 700;
+  color: #096858;
+}
+
+.emergencyPreview {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-top: 10px;
+  padding: 12px 14px;
+  border-radius: 14px;
+  background: #fef2f2;
+  border: 1px solid #fecaca;
+  color: #991b1b;
+}
+
+.emergencyCallInline {
+  min-height: 44px;
+  padding: 0 16px;
+  border-radius: 999px;
+  background: #b91c1c !important;
+  color: #ffffff !important;
+  border: 0 !important;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  cursor: pointer;
+}
+
+.emergencyCallInline:hover {
+  background: #991b1b !important;
+}
+
+.deleteBtn {
+  min-width: 40px;
+  min-height: 40px;
+  padding: 0 10px;
+  border-radius: 10px;
+  background: #f6ebe9 !important;
+  color: #991b1b !important;
+}
+
+/* ── Full-screen Recitation Lock Screen Overlay ── */
+.lockOverlay {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  background:
+    radial-gradient(circle at 80% 0%, rgba(34, 108, 88, 0.45), transparent 48%),
+    linear-gradient(180deg, #061b17 0%, #0a2a23 100%);
+  color: #f3f7f5;
+  display: flex;
+  flex-direction: column;
+  overflow-y: auto;
+  padding: max(16px, env(safe-area-inset-top)) 16px max(22px, env(safe-area-inset-bottom));
+}
+
+.lockInner {
+  width: min(760px, 100%);
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  flex: 1;
+}
+
+.lockTop {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.lockBadge {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 14px;
+  border-radius: 999px;
+  background: rgba(255, 223, 158, 0.14);
+  border: 1px solid rgba(255, 223, 158, 0.34);
+  color: #ffdf9e;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.lockTopActions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.emergencyBtn {
+  min-height: 44px;
+  padding: 0 16px;
+  border-radius: 999px;
+  border: 1px solid #f87171;
+  background: #b91c1c;
+  color: #ffffff;
+  font-weight: 750;
+  font-size: 13px;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  cursor: pointer;
+}
+
+.emergencyBtn:hover {
+  background: #991b1b;
+}
+
+.exitPreviewBtn {
+  min-height: 44px;
+  padding: 0 14px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  background: rgba(255, 255, 255, 0.1);
+  color: #edf5f1;
+  font-weight: 650;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.lockProgressWrap {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.lockProgressMeta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 13px;
+  color: #c5ded5;
+}
+
+.lockProgressMeta strong {
+  color: #ffffff;
+}
+
+.lockSegments {
+  display: flex;
+  gap: 5px;
+}
+
+.lockSegments i {
+  flex: 1;
+  height: 7px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.18);
+  transition: background 180ms ease;
+}
+
+.lockSegments i[data-state="done"] {
+  background: #52c49e;
+}
+
+.lockSegments i[data-state="current"] {
+  background: #ffdf9e;
+}
+
+.lockCard {
+  background: rgba(13, 41, 34, 0.92);
+  border: 1px solid rgba(125, 212, 183, 0.24);
+  border-radius: 22px;
+  padding: clamp(18px, 3vw, 28px);
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.lockAyahHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.lockSurah {
+  font: 600 20px / 1.25 var(--serif);
+  color: #ffffff;
+  margin: 0;
+}
+
+.lockMetaTag {
+  font-size: 12px;
+  font-weight: 700;
+  color: #ffdf9e;
+  background: rgba(255, 223, 158, 0.12);
+  padding: 5px 11px;
+  border-radius: 999px;
+}
+
+.lockArabic {
+  font-family: var(--quran-arabic-font, "Amiri Quran", serif);
+  font-size: clamp(28px, 5vw, 38px);
+  line-height: 2.35;
+  color: #faf7ef;
+  text-align: right;
+  padding: 12px 4px;
+}
+
+.lockTranslation {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.6;
+  color: #cde3da;
+  border-top: 1px solid rgba(255, 255, 255, 0.12);
+  padding-top: 12px;
+}
+
+.lockFallbackBanner {
+  padding: 12px 14px;
+  border-radius: 14px;
+  background: rgba(255, 223, 158, 0.14);
+  border: 1px solid rgba(255, 223, 158, 0.32);
+  color: #ffebbd;
+  font-size: 13px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.unlockedBox {
+  margin: auto 0;
+  padding: 32px 24px;
+  border-radius: 24px;
+  background: rgba(16, 56, 46, 0.94);
+  border: 1px solid rgba(98, 197, 166, 0.45);
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+}
+
+.unlockedBox h2 {
+  font: 600 28px / 1.2 var(--serif);
+  margin: 0;
+  color: #ffffff;
+}
+
+.unlockedBox p {
+  margin: 0;
+  color: #d6ede4;
+  max-width: 44ch;
+}
+
+.unlockDoneBtn {
+  min-height: 46px;
+  padding: 0 24px;
+  border-radius: 999px;
+  background: #ffdf9e;
+  color: #0e382e;
+  border: 0;
+  font-weight: 750;
+  cursor: pointer;
+}
+
+.lockFooterNote {
+  margin-top: auto;
+  text-align: center;
+  font-size: 12px;
+  color: #9ec0b4;
+}
+
+@media (max-width: 900px) {
+  .grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 560px) {
+  .formRow {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (prefers-color-scheme: dark) {
+  :global(.muslim) .segment button,
+  :global(.muslim) .chip {
+    background: #173028;
+    color: #edf5f1;
+    border-color: #2f5145;
+  }
+  :global(.muslim) .segment button[aria-pressed="true"],
+  :global(.muslim) .chip[aria-pressed="true"],
+  :global(.muslim) .scheduleControls button[aria-pressed="true"],
+  :global(.muslim) .addForm button[type="submit"] {
+    background: #0f6b55;
+    color: #ffffff;
+    border-color: #0f6b55;
+  }
+  .previewPill,
+  .permRow {
+    background: #152b24;
+    border-color: #28453c;
+    color: #d7ebe3;
+  }
+  .previewPill strong,
+  .permBadge {
+    color: #7dd4b7;
+  }
+  .scheduleRow {
+    background: #132822;
+    border-color: #254037;
+  }
+  .scheduleTime {
+    color: #edf5f1;
+  }
+  :global(.muslim) .dayBtn {
+    background: #0f201b;
+    color: #c8dfd7;
+    border-color: #2a463d;
+  }
+  :global(.muslim) .dayBtn[aria-pressed="true"] {
+    background: #0f6b55;
+    color: #ffffff;
+    border-color: #0f6b55;
+  }
+  .addForm {
+    border-top-color: #243b33;
+  }
+  .emergencyPreview {
+    background: rgba(185, 28, 28, 0.16);
+    border-color: rgba(248, 113, 113, 0.35);
+    color: #fecaca;
+  }
+  .deleteBtn {
+    background: rgba(185, 28, 28, 0.24) !important;
+    color: #fecaca !important;
+  }
+}

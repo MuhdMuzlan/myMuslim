@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { BookOpen, Brain, Clock, MoonStar, Users } from "lucide-react";
+import { BookOpen, Brain, Clock, Lock, MoonStar, Users } from "lucide-react";
 import { Account } from "@/features/account/Account";
 import { AlertButton } from "@/features/notifications/Notifications";
 
@@ -54,6 +54,14 @@ export function PrimaryHeader({
           })}
         </nav>
         <div className="row">
+          <Link
+            href="/lock"
+            className="bell"
+            aria-label="Phone Lock"
+            title="Recitation Phone Lock"
+          >
+            <Lock size={19} aria-hidden="true" />
+          </Link>
           <AlertButton />
           <Account />
         </div>

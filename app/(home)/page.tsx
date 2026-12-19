@@ -7,6 +7,7 @@ import {
   CalendarDays,
   ChevronRight,
   Clock,
+  Lock,
   Users,
 } from "lucide-react";
 import { usePrayer } from "@/features/prayer-times/Prayer";
@@ -166,6 +167,18 @@ export default function Home() {
               {p.next
                 ? `Next: ${p.next.name} at ${p.next.at}${p.place ? " · " + p.place.area : ""}. View weekly JAKIM timetable and Adzan reminders.`
                 : "Choose your JAKIM district for daily & weekly prayer times and offline Adzan reminders."}
+            </p>
+          </Link>
+
+          <Link href="/lock" className="box shortcut-card">
+            <div className="shortcut-top">
+              <Lock size={20} aria-hidden="true" />
+              <h3>Phone Lock</h3>
+              <ChevronRight size={18} aria-hidden="true" />
+            </div>
+            <p>
+              Schedule Android phone locks that unlock when you recite your set
+              ayat or Mushaf page aloud, with Emergency Call always ready.
             </p>
           </Link>
         </section>

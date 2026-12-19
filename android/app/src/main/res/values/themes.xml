@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="Theme.MyMuslim" parent="Theme.AppCompat.DayNight.NoActionBar">
+        <item name="android:statusBarColor">#083F38</item>
+        <item name="android:navigationBarColor">#0B1714</item>
+    </style>
+
+    <style name="Theme.MyMuslim.Lock" parent="Theme.AppCompat.DayNight.NoActionBar">
+        <item name="android:windowBackground">#061B17</item>
+        <item name="android:statusBarColor">#061B17</item>
+        <item name="android:navigationBarColor">#061B17</item>
+    </style>
+</resources>

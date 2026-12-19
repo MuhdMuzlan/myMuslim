@@ -1,4 +1,4 @@
-const CACHE = "myMuslim-v28";
+const CACHE = "myMuslim-v29";
 const SHELL = [
   "/",
   "/read",
@@ -7,6 +7,7 @@ const SHELL = [
   "/hafazan",
   "/tadarus",
   "/prayer-times",
+  "/lock",
   "/sky.svg",
   "/quran.svg",
   "/manifest.webmanifest",
@@ -35,6 +36,7 @@ self.addEventListener("install", (event) => {
         "/hafazan",
         "/tadarus",
         "/prayer-times",
+        "/lock",
       ]) {
         const res = await cache.match(url);
         if (!res) continue;

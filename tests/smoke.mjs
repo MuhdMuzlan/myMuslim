@@ -11,6 +11,7 @@ for (const path of [
   "/hafazan",
   "/tadarus",
   "/prayer-times",
+  "/lock",
   "/sw.js",
   "/manifest.webmanifest",
 ]) {
@@ -33,6 +34,11 @@ for (const path of [
       const html = await response.text();
       assert.match(html, /Prayer times/);
       assert.match(html, /Adzan reminder/);
+    }
+    if (path === "/lock") {
+      const html = await response.text();
+      assert.match(html, /Recitation Phone Lock/);
+      assert.match(html, /Emergency Call/);
     }
     if (path === "/manifest.webmanifest") {
       const manifest = await response.json();
@@ -72,6 +78,7 @@ test("Home and inner pages share dedicated 4-tab primary navigation", async () =
     "/hafazan",
     "/tadarus",
     "/prayer-times",
+    "/lock",
   ]) {
     const html = await (await fetch(origin + path)).text();
     const primary =

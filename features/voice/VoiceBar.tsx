@@ -19,6 +19,7 @@ export function VoiceBar({
   onSkip,
   onRetry,
   hiddenMode = false,
+  allowSkip = true,
 }: {
   label: string;
   status: VoiceStatus;
@@ -33,6 +34,7 @@ export function VoiceBar({
   onRetry: () => void;
   onSkip: () => void;
   hiddenMode?: boolean;
+  allowSkip?: boolean;
 }) {
   const listening = status === "listening";
   const total = state.words.length;
@@ -115,7 +117,11 @@ export function VoiceBar({
               Retry from word {retry.position}
             </button>
           )}
-          {!starting && !state.completed && !state.needsReview && total > 0 && (
+          {allowSkip &&
+            !starting &&
+            !state.completed &&
+            !state.needsReview &&
+            total > 0 && (
             <button
               type="button"
               className={s.utilBtn}

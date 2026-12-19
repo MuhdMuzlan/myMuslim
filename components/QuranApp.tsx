@@ -13,6 +13,7 @@ import { Suspense, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { PrimaryHeader } from "./PrimaryHeader";
 import { AlertCenter } from "@/features/notifications/Notifications";
 import { AdzanHost } from "@/features/adzan/AdzanHost";
+import { LockHost } from "@/features/phone-lock/LockHost";
 import "@/app/(home)/home.css";
 import "./navigation.css";
 
@@ -107,38 +108,45 @@ export function QuranApp({ children }: { children: React.ReactNode }) {
   if (path === "/mushaf" || path === "/") {
     return (
       <AlertCenter>
-        <AdzanHost>{main}</AdzanHost>
+        <AdzanHost>
+          <LockHost>{main}</LockHost>
+        </AdzanHost>
       </AlertCenter>
     );
   }
 
   const prayer = path === "/prayer-times";
   const tadarus = path === "/tadarus";
+  const lock = path === "/lock";
   const active = prayer
     ? "prayer"
     : tadarus
       ? "tadarus"
-      : path === "/hafazan"
-        ? "hafazan"
-        : "quran";
+      : lock
+        ? ""
+        : path === "/hafazan"
+          ? "hafazan"
+          : "quran";
 
   return (
     <AlertCenter>
       <AdzanHost>
-        <div className="inner-shell">
-          <InnerHeader active={active} />
-          {offline && (
-            <div className="offline-banner" role="status">
-              <WifiOff size={17} /> Offline · Some content needs a connection
-            </div>
-          )}
-          {!prayer && !tadarus && (
-            <Suspense>
-              <QuranTabs path={path} />
-            </Suspense>
-          )}
-          {main}
-        </div>
+        <LockHost>
+          <div className="inner-shell">
+            <InnerHeader active={active} />
+            {offline && (
+              <div className="offline-banner" role="status">
+                <WifiOff size={17} /> Offline · Some content needs a connection
+              </div>
+            )}
+            {!prayer && !tadarus && !lock && (
+              <Suspense>
+                <QuranTabs path={path} />
+              </Suspense>
+            )}
+            {main}
+          </div>
+        </LockHost>
       </AdzanHost>
     </AlertCenter>
   );

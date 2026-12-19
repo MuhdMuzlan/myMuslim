@@ -104,6 +104,33 @@ const schemas: Record<string, z.ZodType> = {
     volume: z.number().min(0.2).max(1),
   }),
   "myMuslim:adzanMutedDay": z.string().max(10),
+  "myMuslim:phoneLock": z.object({
+    enabled: z.boolean(),
+    target: z.object({
+      unit: z.enum(["ayat", "page"]),
+      count: n.min(1).max(20),
+      source: z.enum(["progress", "surah"]),
+      chapter: n.min(1).max(114),
+      verse: n.min(1).max(286),
+    }),
+    schedules: z
+      .array(
+        z.object({
+          id: text.max(48),
+          label: text.max(48),
+          enabled: z.boolean(),
+          kind: z.enum(["time", "prayer"]),
+          time,
+          prayer: z
+            .enum(["subuh", "zohor", "asar", "maghrib", "isyak"])
+            .optional(),
+          offsetMinutes: n.max(60).optional(),
+          days: z.array(n.max(6)).max(7),
+        }),
+      )
+      .max(12),
+    emergencyNumber: z.string().min(1).max(16),
+  }),
   "myMuslim:hidePrayerTotals": z.boolean(),
   "myMuslim:zone": z
     .string()

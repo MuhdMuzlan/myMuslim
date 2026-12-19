@@ -11,6 +11,13 @@ import {
   type AlignmentState,
 } from "./align";
 import { claimAudioFocus, onAudioFocus } from "./audioFocus";
+import {
+  getAndroidBridge,
+  hasNativeSpeechBridge,
+  installNativeSpeechDispatcher,
+  NATIVE_SPEECH_EVENT,
+  type NativeSpeechEvent,
+} from "../phone-lock/bridge";
 
 export type VoiceStatus =
   | "starting"
@@ -88,6 +95,7 @@ export function useLiveRecitation({
   const committedRef = useRef<AlignmentState>(createAlignment(words));
   const uploadRef = useRef<AbortController | null>(null);
   const activeRef = useRef(false);
+  const nativeSpeechRef = useRef(false);
   const sessionTokenRef = useRef(0);
   const recognitionRef = useRef<SpeechRecognitionLike | null>(null);
   const streamRef = useRef<MediaStream | null>(null);
@@ -128,6 +136,14 @@ export function useLiveRecitation({
     if (timerRef.current !== null) {
       window.clearTimeout(timerRef.current);
       timerRef.current = null;
+    }
+    if (nativeSpeechRef.current) {
+      nativeSpeechRef.current = false;
+      try {
+        getAndroidBridge()?.stopNativeSpeech?.();
+      } catch {
+        // Ignore stop errors from native bridge
+      }
     }
     if (recognitionRef.current) {
       const rec = recognitionRef.current;
@@ -235,7 +251,81 @@ export function useLiveRecitation({
     if (remaining.length) feedTranscript(remaining.join(" "));
   }, [ayahKey, words, stop, feedTranscript]);
 
+  useEffect(() => {
+    installNativeSpeechDispatcher();
+    const onNative = (event: Event) => {
+      if (!nativeSpeechRef.current || !activeRef.current) return;
+      const detail = (event as CustomEvent<NativeSpeechEvent>).detail;
+      if (!detail) return;
+      if (detail.type === "start") {
+        setStatus("listening");
+        return;
+      }
+      if (detail.type === "result") {
+        restartsRef.current = 0;
+        feedTranscript(detail.finalText ?? "", detail.interimText ?? "");
+        return;
+      }
+      if (detail.type === "error") {
+        if (detail.error === "denied") {
+          stopResources();
+          setStatus("denied");
+          setNotice(
+            "Microphone permission was blocked. Allow microphone access in Android settings.",
+          );
+          return;
+        }
+        if (detail.error === "no-speech") return;
+        stopResources();
+        setStatus("error");
+        setNotice("Voice recognition paused. Check your microphone and retry.");
+        return;
+      }
+      if (detail.type === "end") {
+        restartsRef.current += 1;
+        if (restartsRef.current > 6) {
+          stopResources();
+          setStatus("idle");
+          setNotice(
+            "Paused after silence. Start the microphone again to continue.",
+          );
+          return;
+        }
+        timerRef.current = window.setTimeout(() => {
+          if (!nativeSpeechRef.current || !activeRef.current) return;
+          try {
+            getAndroidBridge()?.startNativeSpeech?.("ar-SA");
+          } catch {
+            stopResources();
+            setStatus("error");
+            setNotice("Could not restart Android speech recognition.");
+          }
+        }, 250);
+      }
+    };
+    window.addEventListener(NATIVE_SPEECH_EVENT, onNative);
+    return () => window.removeEventListener(NATIVE_SPEECH_EVENT, onNative);
+  }, [feedTranscript, stopResources]);
+
   const startBrowserEngine = useCallback(() => {
+    if (hasNativeSpeechBridge()) {
+      installNativeSpeechDispatcher();
+      claimAudioFocus("voice");
+      activeRef.current = true;
+      nativeSpeechRef.current = true;
+      restartsRef.current = 0;
+      setNotice("");
+      setStatus("starting");
+      try {
+        getAndroidBridge()?.startNativeSpeech?.("ar-SA");
+      } catch {
+        stopResources();
+        setStatus("error");
+        setNotice("Could not start Android microphone recognition.");
+      }
+      return;
+    }
+
     const Ctor = getSpeechCtor();
     if (!Ctor) {
       setStatus("unsupported");
@@ -509,7 +599,7 @@ export function useLiveRecitation({
       committedRef.current.needsReview
     )
       return;
-    if (!window.isSecureContext) {
+    if (!window.isSecureContext && !hasNativeSpeechBridge()) {
       setStatus("unsupported");
       setNotice("Open this page over HTTPS to use your microphone.");
       return;
