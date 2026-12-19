@@ -19,12 +19,12 @@ import {
   BookmarkCheck,
   ChevronDown,
   ChevronRight,
-  Headphones,
   MapPin,
+  Mic,
   Search,
   X,
 } from "lucide-react";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   defaultChapter,
   defaultChapterSummary,
@@ -41,15 +41,18 @@ import { useRibbons, ribbons, type Ribbon } from "./useRibbons";
 import { useAwake } from "./useAwake";
 import { StudyStatus, StudyLine, StudyTools, WordLesson } from "./study/Study";
 import { useStudy, type Preferences } from "./study/useStudy";
+import { LiveAyahLine } from "../voice/LiveAyahLine";
+import { VoiceBar } from "../voice/VoiceBar";
+import { useLiveRecitation } from "../voice/useLiveRecitation";
 
 export type ReadingPosition = { chapter: number; verse: number };
 
 type ReaderProps = {
   juz?: number;
+  autoVoice?: boolean;
   familyStatus?: string;
   selection: ReadingPosition;
   onPositionChange: (selection: ReadingPosition) => boolean;
-  onKaraoke: (selection: ReadingPosition) => void;
   notify: (message: string) => void;
 };
 
@@ -78,10 +81,10 @@ function ayahId(chapter: number, verse: number) {
 
 export function ReaderView({
   juz,
+  autoVoice = false,
   familyStatus,
   selection,
   onPositionChange,
-  onKaraoke,
   notify,
 }: ReaderProps) {
   const range = juz ? ranges[juz - 1] : undefined;
@@ -91,7 +94,7 @@ export function ReaderView({
       (p.chapter === range.first.chapter && p.verse >= range.first.verse)) &&
       (p.chapter < range.last.chapter ||
         (p.chapter === range.last.chapter && p.verse <= range.last.verse)));
-  const back = "/?familyJuz=" + juz + "#community";
+  const back = "/?familyJuz=" + juz + "#tadarus";
   const [view, setView] = useSaved<Preferences>("readingView", {
     focus: false,
     english: true,
@@ -228,6 +231,33 @@ export function ReaderView({
   const currentChapter = chapter?.id === selection.chapter ? chapter : null;
   const summary =
     currentChapter ?? catalog.find((item) => item.id === selection.chapter);
+  const [liveOpen, setLiveOpen] = useState(autoVoice);
+  const activeVerseWords = useMemo(
+    () => currentChapter?.verses[selection.verse - 1]?.words ?? [],
+    [currentChapter, selection.verse],
+  );
+  const live = useLiveRecitation({
+    words: activeVerseWords,
+    ayahKey: selection.chapter + ":" + selection.verse,
+    onComplete: ({ mistakes }) => {
+      const id = selection.chapter + ":" + selection.verse;
+      update((j) => mark(j, "read", [id], false));
+      const nextVerse = currentChapter?.verses[selection.verse];
+      if (nextVerse) {
+        const nextPos = { chapter: selection.chapter, verse: nextVerse.number };
+        if (inside(nextPos)) {
+          onPositionChange(nextPos);
+          setPendingScroll(nextPos);
+        }
+      }
+      notify(
+        mistakes > 0
+          ? `Ayah ${id} recited (${mistakes} mistake${mistakes > 1 ? "s" : ""}).`
+          : `Ayah ${id} recited clearly.`,
+      );
+    },
+  });
+  const liveActive = liveOpen || live.status === "listening";
 
   useEffect(() => {
     function syncSize() {
@@ -365,11 +395,10 @@ export function ReaderView({
         <Link
           prefetch={false}
           href={
-            (juz ? "/studio?mode=hafazan&chapter=" : "/hafazan?chapter=") +
+            "/hafazan?chapter=" +
             position.chapter +
             "&verse=" +
-            position.verse +
-            (juz ? "&juz=" + juz : "")
+            position.verse
           }
         >
           Hafazan
@@ -533,7 +562,38 @@ export function ReaderView({
                 <BookOpen size={15} /> Mushaf
               </Link>
             )}
+            <button
+              type="button"
+              aria-pressed={liveActive}
+              onClick={() => {
+                if (live.status === "listening") {
+                  live.stop();
+                  setLiveOpen(false);
+                } else {
+                  setLiveOpen(true);
+                  live.start();
+                }
+              }}
+            >
+              <Mic size={15} aria-hidden="true" />{" "}
+              {live.status === "listening" ? "Stop voice" : "Live recite"}
+            </button>
           </div>
+        )}
+        {liveActive && (
+          <VoiceBar
+            label={`${summary?.name ?? "Surah " + selection.chapter} ${selection.chapter}:${selection.verse}`}
+            status={live.status}
+            mode={live.mode}
+            cloudAvailable={live.cloudAvailable}
+            onModeChange={live.setMode}
+            state={live.state}
+            notice={live.notice}
+            onStart={live.start}
+            onStop={live.stop}
+            onReset={live.reset}
+            onSkip={live.skipCurrent}
+          />
         )}
       </div>
       <audio
@@ -866,11 +926,15 @@ export function ReaderView({
                               <button
                                 className="icon-button"
                                 type="button"
-                                aria-label={`Listen and follow at ayah ${verse.number}`}
-                                title="Listen and follow"
-                                onClick={() => onKaraoke(position)}
+                                aria-label={`Live recite from ayah ${verse.number}`}
+                                title="Live voice tracking from this ayah"
+                                onClick={() => {
+                                  onPositionChange(position);
+                                  setLiveOpen(true);
+                                  live.start();
+                                }}
                               >
-                                <Headphones size={19} aria-hidden="true" />
+                                <Mic size={19} aria-hidden="true" />
                               </button>
                               <button
                                 className="icon-button"
@@ -915,7 +979,11 @@ export function ReaderView({
                                 view.script === "system" ? "serif" : undefined,
                             }}
                           >
-                            {words ? (
+                            {isPosition &&
+                            liveActive &&
+                            live.state.words.length > 0 ? (
+                              <LiveAyahLine words={live.state.words} />
+                            ) : words ? (
                               <StudyLine
                                 words={words}
                                 interactive={!!view.words}

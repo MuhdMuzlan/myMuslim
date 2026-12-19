@@ -34,6 +34,7 @@ function Passage() {
       key={juz + "-" + params.get("at") + params.get("bookmark")}
       juz={juz}
       at={params.get("at")}
+      autoVoice={params.get("voice") === "1"}
     />
   );
 }
@@ -41,10 +42,12 @@ function ReaderMode({
   juz,
   at,
   bookmark,
+  autoVoice,
 }: {
   bookmark?: { chapter: number; verse: number };
   juz: number;
   at: string | null;
+  autoVoice?: boolean;
 }) {
   const router = useRouter();
   const personal = usePosition();
@@ -67,6 +70,7 @@ function ReaderMode({
       <ReaderView
         selection={selected}
         juz={juz || undefined}
+        autoVoice={autoVoice}
         familyStatus={family.state?.status}
         onPositionChange={(p) => {
           const ok = juz ? family.save(p) : personal.save(p);
@@ -83,15 +87,6 @@ function ReaderMode({
           return ok;
         }}
         notify={notify}
-        onKaraoke={(p) =>
-          router.push(
-            "/studio?chapter=" +
-              p.chapter +
-              "&verse=" +
-              p.verse +
-              (juz ? "&juz=" + juz : ""),
-          )
-        }
       />
       {message && (
         <div className="toast" role="status">
