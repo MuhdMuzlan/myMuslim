@@ -83,6 +83,7 @@ export function useLiveRecitation({
   const committedRef = useRef<AlignmentState>(createAlignment(words));
   const lastTokensRef = useRef<string[]>([]);
   const activeRef = useRef(false);
+  const sessionTokenRef = useRef(0);
   const recognitionRef = useRef<SpeechRecognitionLike | null>(null);
   const streamRef = useRef<MediaStream | null>(null);
   const recorderRef = useRef<MediaRecorder | null>(null);
@@ -110,17 +111,21 @@ export function useLiveRecitation({
     };
   }, []);
 
-  // Reset alignment cleanly whenever the target ayah changes
+  // Reset alignment cleanly whenever the target ayah changes.
+  // Keep recent spoken tokens while actively listening so trailing words from the
+  // previous ayah are deduplicated instead of flagged as mistakes on the new ayah.
   useEffect(() => {
     const fresh = createAlignment(words);
     committedRef.current = fresh;
-    lastTokensRef.current = [];
+    if (!activeRef.current) lastTokensRef.current = [];
     completedKeyRef.current = "";
     setState(fresh);
   }, [ayahKey, words]);
 
   const stopResources = useCallback(() => {
     activeRef.current = false;
+    sessionTokenRef.current += 1;
+    lastTokensRef.current = [];
     if (timerRef.current !== null) {
       window.clearTimeout(timerRef.current);
       timerRef.current = null;
@@ -196,7 +201,8 @@ export function useLiveRecitation({
         : base;
 
       setState(display);
-      checkCompletion(display);
+      // Fire completion only on finalized speech so we never jump ayat mid-utterance.
+      checkCompletion(base);
     },
     [checkCompletion],
   );
@@ -303,7 +309,8 @@ export function useLiveRecitation({
       }
       streamRef.current = stream;
 
-      const uploadSegment = async (blob: Blob) => {
+      const sessionToken = sessionTokenRef.current;
+      const uploadSegment = async (blob: Blob, targetKey: string) => {
         if (blob.size < 1000) return;
         const form = new FormData();
         form.append("audio", blob, "chunk.webm");
@@ -316,35 +323,59 @@ export function useLiveRecitation({
             method: "POST",
             body: form,
           });
+          if (
+            sessionToken !== sessionTokenRef.current ||
+            targetKey !== ayahKeyRef.current
+          ) {
+            return;
+          }
           if (response.status === 401) {
             stopResources();
             setStatus("error");
             setNotice("Sign in to use Cloud voice mode, or switch to Browser mode.");
             return;
           }
-          if (!response.ok) return;
+          if (response.status === 429) {
+            setNotice("Cloud rate limit reached. Wait a moment or switch to Browser mode.");
+            return;
+          }
+          if (!response.ok) {
+            setNotice("Cloud transcription unavailable. Switch to Browser mode.");
+            return;
+          }
           const data = (await response.json()) as { text?: string };
-          if (data.text) feedTranscript(data.text);
+          if (
+            data.text &&
+            sessionToken === sessionTokenRef.current &&
+            targetKey === ayahKeyRef.current
+          ) {
+            feedTranscript(data.text);
+          }
         } catch {
-          // Non-fatal single chunk failure
+          if (sessionToken === sessionTokenRef.current) {
+            setNotice("Network error during cloud transcription.");
+          }
         }
       };
 
       const recordSlice = () => {
         if (!activeRef.current || !streamRef.current) return;
+        const sliceKey = ayahKeyRef.current;
         const recorder = new MediaRecorder(streamRef.current);
         const chunks: Blob[] = [];
         recorder.ondataavailable = (e) => {
           if (e.data.size) chunks.push(e.data);
         };
         recorder.onstop = () => {
-          if (chunks.length) {
+          if (chunks.length && sessionToken === sessionTokenRef.current) {
             const blob = new Blob(chunks, {
               type: recorder.mimeType || "audio/webm",
             });
-            void uploadSegment(blob);
+            void uploadSegment(blob, sliceKey);
           }
-          if (activeRef.current) recordSlice();
+          if (activeRef.current && sessionToken === sessionTokenRef.current) {
+            recordSlice();
+          }
         };
         recorderRef.current = recorder;
         recorder.start();

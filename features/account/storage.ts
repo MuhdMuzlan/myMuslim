@@ -103,7 +103,7 @@ export async function refresh() {
 export function guestEntries() {
   return Object.keys(localStorage)
     .filter((k) =>
-      /^(myMuslim:(quranGoals|quranJournal|readingView|location|hidePrayerTotals|zone|events|juz|owed|paid|tasbih|fasts|ramadan|solat-\d{4}-\d\d-\d\d)|quran-companion:(arabic-size|bookmarks|position)|quran-companion-learning-v1)$/.test(
+      /^(myMuslim:(quranGoals|quranJournal|readingView|location|adzan|hidePrayerTotals|zone|events|juz|owed|paid|tasbih|fasts|ramadan|solat-\d{4}-\d\d-\d\d)|quran-companion:(arabic-size|bookmarks|position)|quran-companion-learning-v1)$/.test(
         k,
       ),
     )

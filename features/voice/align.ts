@@ -36,7 +36,6 @@ const CANONICAL_STEMS: Record<string, string> = {
   هاذا: "هذا",
   هاذه: "هذه",
   هاولاء: "هولاء",
-  هاؤلاء: "هولاء",
   الاه: "اله",
   لاكن: "لكن",
   العلمين: "العالمين",
@@ -48,39 +47,23 @@ const CANONICAL_STEMS: Record<string, string> = {
   نجوه: "نجاه",
   منوه: "مناه",
   يايها: "ياايها",
-  اوليك: "اولئك",
-  اولايك: "اولئك",
-  ابراهيم: "ابراهيم",
+  اوليك: "اوليك",
+  اولايك: "اوليك",
   ابراهم: "ابراهيم",
-  اسماعيل: "اسماعيل",
   اسمعيل: "اسماعيل",
-  اسحاق: "اسحاق",
   اسحق: "اسحاق",
-  هارون: "هارون",
   هرون: "هارون",
-  سليمان: "سليمان",
   سليمن: "سليمان",
-  لقمان: "لقمان",
   لقمن: "لقمان",
-  شيطان: "شيطان",
   شيطن: "شيطان",
-  الشيطان: "الشيطان",
   الشيطن: "الشيطان",
-  القران: "القران",
-  قرانا: "قرانا",
-  صراط: "صراط",
   صرط: "صراط",
-  الصراط: "الصراط",
   الصرط: "الصراط",
-  كتاب: "كتاب",
-  كتب: "كتاب",
-  الكتاب: "الكتاب",
-  الكتب: "الكتاب",
 };
 
 export function normalizeArabic(input: string): string {
   if (!input) return "";
-  let s = input
+  const s = input
     // Remove Quranic annotation signs & standard tashkeel EXCEPT dagger alif (\u0670)
     .replace(/[\u0610-\u061A\u064B-\u065F\u06D6-\u06ED]/g, "")
     // Uthmani waw + dagger alif before ta marbuta -> alif (e.g. صلوٰة -> صلاة)
@@ -91,14 +74,13 @@ export function normalizeArabic(input: string): string {
     .replace(/\u0670/g, "ا")
     // Remove remaining tatweel
     .replace(/\u0640/g, "")
-    // Normalize alif, ya, ta marbuta, and hamza carriers
+    // Normalize alif, ya, ta marbuta, and hamza carriers (preserve standalone ء so ماء !== ما)
     .replace(/[أإآٱ]/g, "ا")
     .replace(/ى/g, "ي")
     .replace(/ة/g, "ه")
     .replace(/ؤ/g, "و")
     .replace(/ئ/g, "ي")
-    .replace(/ء/g, "")
-    // Keep only Arabic letters and whitespace
+    // Keep only Arabic letters (including ء) and whitespace
     .replace(/[^\u0621-\u064A\s]/g, " ")
     .replace(/\s+/g, " ")
     .trim();
@@ -237,7 +219,7 @@ export function skipCurrentWord(state: AlignmentState): AlignmentState {
   const words = state.words.map((w, i) =>
     i === state.cursor ? { ...w, status: "skipped" as const } : w,
   );
-  return summarize(words, state.cursor + 1, state.lastMistake);
+  return summarize(words, state.cursor + 1, undefined);
 }
 
 export function applySpokenWords(
@@ -249,8 +231,9 @@ export function applySpokenWords(
   let cursor = state.cursor;
   let lastMistake = state.lastMistake;
 
-  for (const rawSpoken of finalWords) {
+  for (let idx = 0; idx < finalWords.length; idx++) {
     if (cursor >= words.length) break;
+    const rawSpoken = finalWords[idx];
     const spoken = normalizeArabic(rawSpoken);
     if (!spoken) continue;
 
@@ -266,6 +249,22 @@ export function applySpokenWords(
       if (lastMistake?.position === current.position) lastMistake = undefined;
       cursor++;
       continue;
+    }
+
+    // 1b. Two spoken tokens merging into one Uthmani word (e.g. ["يا", "أيها"] -> يَـٰٓأَيُّهَا)
+    if (idx + 1 < finalWords.length) {
+      const nextNorm = normalizeArabic(finalWords[idx + 1]);
+      if (nextNorm && isWordMatch(spoken + nextNorm, current.text)) {
+        words[cursor] = {
+          ...current,
+          status: current.status === "mistake" ? "corrected" : "matched",
+          spoken: rawSpoken + " " + finalWords[idx + 1],
+        };
+        if (lastMistake?.position === current.position) lastMistake = undefined;
+        cursor++;
+        idx++;
+        continue;
+      }
     }
 
     // 2. Recovery of a recently skipped word right behind cursor

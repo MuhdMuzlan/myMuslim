@@ -1,8 +1,8 @@
 "use client";
 
 import { Mic, Square, Trash2 } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
-import { claimAudioFocus } from "@/features/voice/audioFocus";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { claimAudioFocus, onAudioFocus } from "@/features/voice/audioFocus";
 import s from "./Hafazan.module.css";
 
 export function LocalAudioNote({
@@ -17,30 +17,40 @@ export function LocalAudioNote({
   const [status, setStatus] = useState<"ready" | "recording">("ready");
   const [notice, setNotice] = useState("");
   const [url, setUrl] = useState("");
+  const mountedRef = useRef(true);
   const streamRef = useRef<MediaStream | null>(null);
   const recorderRef = useRef<MediaRecorder | null>(null);
   const urlRef = useRef("");
 
-  const cleanup = () => {
-    if (recorderRef.current && recorderRef.current.state !== "inactive") {
+  const stop = useCallback(() => {
+    if (recorderRef.current && recorderRef.current.state === "recording") {
       try {
         recorderRef.current.stop();
       } catch {
-        // Ignore
+        // Ignore stop errors
       }
     }
-    recorderRef.current = null;
-    streamRef.current?.getTracks().forEach((t) => t.stop());
-    streamRef.current = null;
-  };
+  }, []);
 
-  useEffect(
-    () => () => {
-      cleanup();
+  useEffect(() => onAudioFocus("voice", stop), [stop]);
+
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+      if (recorderRef.current && recorderRef.current.state !== "inactive") {
+        try {
+          recorderRef.current.stop();
+        } catch {
+          // Ignore
+        }
+      }
+      recorderRef.current = null;
+      streamRef.current?.getTracks().forEach((t) => t.stop());
+      streamRef.current = null;
       if (urlRef.current) URL.revokeObjectURL(urlRef.current);
-    },
-    [],
-  );
+    };
+  }, []);
 
   function discard() {
     if (urlRef.current) URL.revokeObjectURL(urlRef.current);
@@ -63,6 +73,10 @@ export function LocalAudioNote({
       const stream = await navigator.mediaDevices.getUserMedia({
         audio: { echoCancellation: true, noiseSuppression: true },
       });
+      if (!mountedRef.current) {
+        stream.getTracks().forEach((t) => t.stop());
+        return;
+      }
       streamRef.current = stream;
       const recorder = new MediaRecorder(stream);
       const chunks: Blob[] = [];
@@ -74,6 +88,7 @@ export function LocalAudioNote({
         stream.getTracks().forEach((t) => t.stop());
         streamRef.current = null;
         recorderRef.current = null;
+        if (!mountedRef.current) return;
         setStatus("ready");
         onCaptureChange(false);
         if (chunks.length) {
@@ -89,14 +104,9 @@ export function LocalAudioNote({
       recorder.start();
       setStatus("recording");
     } catch {
+      if (!mountedRef.current) return;
       onCaptureChange(false);
       setNotice("Microphone permission was denied.");
-    }
-  }
-
-  function stop() {
-    if (recorderRef.current?.state === "recording") {
-      recorderRef.current.stop();
     }
   }
 

@@ -68,3 +68,18 @@ test("dedupeOverlap removes repeated boundary tokens from chunk restarts", () =>
   assert.deepEqual(dedupeOverlap(["بسم"], ["الله"]), ["الله"]);
   assert.deepEqual(tokenizeArabic("123 hello بِسْمِ ٱللَّهِ!"), ["بسم", "الله"]);
 });
+
+test("Arabic normalization preserves distinct words and handles split Ya Ayyuha", () => {
+  assert.equal(normalizeArabic("هَـٰٓؤُلَآءِ"), normalizeArabic("هؤلاء"));
+  assert.notEqual(normalizeArabic("ماء"), normalizeArabic("ما"));
+  assert.notEqual(normalizeArabic("كتب"), normalizeArabic("كتاب"));
+
+  const ayah = [
+    { position: 1, text: "يَـٰٓأَيُّهَا" },
+    { position: 2, text: "ٱلنَّاسُ" },
+  ];
+  const s0 = createAlignment(ayah);
+  const s1 = applySpokenWords(s0, ["يا", "أيها", "الناس"]);
+  assert.equal(s1.completed, true);
+  assert.equal(s1.mistakes, 0);
+});

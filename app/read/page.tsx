@@ -31,7 +31,7 @@ function Passage() {
   return (
     <ReaderMode
       bookmark={bookmark}
-      key={juz + "-" + params.get("at") + params.get("bookmark")}
+      key={juz + "-" + params.get("at")}
       juz={juz}
       at={params.get("at")}
       autoVoice={params.get("voice") === "1"}
@@ -53,6 +53,9 @@ function ReaderMode({
   const personal = usePosition();
   const family = useFamilyPosition(juz, at);
   const [jump, setJump] = useState(bookmark);
+  useEffect(() => {
+    if (bookmark) setJump(bookmark);
+  }, [bookmark?.chapter, bookmark?.verse]);
   const selected = juz ? family.state?.position : (jump ?? personal.position);
   const [message, notify] = useState("");
   useEffect(() => {
