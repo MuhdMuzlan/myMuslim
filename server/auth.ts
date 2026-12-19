@@ -71,9 +71,23 @@ export function auth() {
   return (singleton ??= makeAuth());
 }
 export const emailEnabled = mail;
-export const registrationOpen =
-  configured &&
-  (mail ||
-    ["localhost", "127.0.0.1"].includes(
-      new URL(process.env.BETTER_AUTH_URL!).hostname,
-    ));
+export function isRegistrationOpen(
+  env: Record<string, string | undefined> = process.env,
+) {
+  const ready = !!(
+    env.DATABASE_URL &&
+    env.BETTER_AUTH_URL &&
+    env.BETTER_AUTH_SECRET
+  );
+  if (!ready) return false;
+  if (env.RESEND_API_KEY && env.MAIL_FROM) return true;
+  if (env.ALLOW_UNVERIFIED_SIGNUP === "true") return true;
+  try {
+    return ["localhost", "127.0.0.1"].includes(
+      new URL(env.BETTER_AUTH_URL!).hostname,
+    );
+  } catch {
+    return false;
+  }
+}
+export const registrationOpen = isRegistrationOpen();
