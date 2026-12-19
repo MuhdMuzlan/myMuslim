@@ -1,5 +1,13 @@
 "use client";
-import { BookOpen, GraduationCap, Mic, WifiOff, Users } from "lucide-react";
+import {
+  BookOpen,
+  GraduationCap,
+  Mic,
+  WifiOff,
+  Users,
+  Headphones,
+  Brain,
+} from "lucide-react";
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useLayoutEffect, useRef, useState } from "react";
@@ -9,7 +17,9 @@ import "@/app/(home)/home.css";
 import "./navigation.css";
 const modes = [
   ["/read", "Read", BookOpen],
+  ["/audio", "Audio", Headphones],
   ["/studio", "Studio", Mic],
+  ["/hafazan", "Hafazan", Brain],
   ["/learn", "Learn", GraduationCap],
 ] as const;
 function QuranTabs({ path }: { path: string }) {
@@ -25,7 +35,7 @@ function QuranTabs({ path }: { path: string }) {
             href={
               href === path
                 ? path + (params.size ? "?" + params.toString() : "")
-                : href + (family ? "?juz=" + juz : "")
+                : href + (family && href !== "/hafazan" ? "?juz=" + juz : "")
             }
             aria-current={path === href ? "page" : undefined}
           >
@@ -46,10 +56,12 @@ function QuranTabs({ path }: { path: string }) {
     </div>
   );
 }
-function InnerHeader({ prayer }: { prayer: boolean }) {
+function InnerHeader({ prayer, family }: { prayer: boolean; family: boolean }) {
   return (
     <div className="muslim inner-header">
-      <PrimaryHeader active={prayer ? "ibadah" : "quran"} />
+      <PrimaryHeader
+        active={family ? "community" : prayer ? "ibadah" : "quran"}
+      />
     </div>
   );
 }
@@ -89,18 +101,20 @@ export function QuranApp({ children }: { children: React.ReactNode }) {
       {children}
     </main>
   );
+  if (path === "/mushaf") return main;
   if (path === "/") return <AlertCenter>{main}</AlertCenter>;
   const prayer = path === "/prayer-times";
+  const family = path === "/family-hafazan";
   return (
     <AlertCenter>
       <div className="inner-shell">
-        <InnerHeader prayer={prayer} />
+        <InnerHeader prayer={prayer} family={family} />
         {offline && (
           <div className="offline-banner" role="status">
             <WifiOff size={17} /> Offline · Some content needs a connection
           </div>
         )}
-        {!prayer && (
+        {!prayer && !family && (
           <Suspense>
             <QuranTabs path={path} />
           </Suspense>

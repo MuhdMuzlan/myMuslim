@@ -1,0 +1,244 @@
+.library .saveList {
+  width: 100%;
+  margin-top: 10px;
+}
+.player .row + .actions {
+  margin-top: 10px;
+}
+
+.library {
+  max-width: 1080px;
+  overflow-wrap: anywhere;
+}
+.library h1,
+.library h2 {
+  font-family: Georgia, serif;
+  font-weight: 500;
+  line-height: 1.1;
+  margin: 0;
+  letter-spacing: -0.035em;
+}
+.library h1 {
+  font-size: clamp(34px, 5vw, 50px);
+  margin-bottom: 20px;
+}
+.library h2 {
+  font-size: 27px;
+}
+.grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+  gap: 22px;
+  align-items: start;
+}
+.grid > div {
+  min-width: 0;
+}
+.panel,
+.player {
+  border: 1px solid var(--border);
+  border-radius: 22px;
+  padding: clamp(14px, 2.5vw, 24px);
+  background: var(--surface);
+  margin-bottom: 16px;
+}
+.panel p,
+.library small {
+  color: var(--text-soft);
+  font-size: 14px;
+}
+.player {
+  background:
+    radial-gradient(ellipse at 50% 0, #265e4c, transparent 80%), #10362d;
+  color: #fffcf3;
+  box-shadow: var(--shadow);
+  border-color: #194737;
+}
+.top,
+.row,
+.actions,
+.entry,
+.group,
+.fields {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.top {
+  color: #ebcd89;
+  font-size: 14px;
+}
+.title {
+  text-align: center;
+  margin: 12px 0 24px;
+}
+.title span {
+  font: 42px/2 var(--font-quran);
+  color: #f4d797;
+}
+.title h2 {
+  font-size: 32px;
+}
+.row,
+.entry {
+  justify-content: space-between;
+  flex-wrap: wrap;
+}
+.row + .row {
+  margin-top: 10px;
+}
+.fields,
+.actions {
+  flex-wrap: wrap;
+}
+.fields label {
+  flex: 1 1 164px;
+  font-size: 13px;
+  color: #cce2d9;
+  min-width: 0;
+}
+.library button,
+.library input,
+.library select,
+.player a {
+  min-height: 44px;
+  padding: 6px 10px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--primary-strong);
+  border-radius: 11px;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 650;
+  cursor: pointer;
+  min-width: 0;
+}
+.library select,
+.library input {
+  width: 100%;
+  flex: 1;
+  font-size: 16px;
+  color: var(--text);
+  font-weight: 500;
+}
+.library button,
+.player a {
+  min-width: 44px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+}
+.library button:enabled:hover,
+.library button[aria-pressed="true"],
+.library button[aria-current="true"] {
+  background: var(--primary-soft);
+  color: var(--primary-strong);
+}
+.player select {
+  background: #163e34;
+  border-color: #638479;
+  color: white;
+  display: block;
+  margin-top: 5px;
+  color-scheme: dark;
+}
+.player audio {
+  width: 100%;
+  display: block;
+  margin: 22px 0;
+}
+.actions button {
+  flex: 1 1 auto;
+}
+.player button,
+.player a {
+  color: white;
+  background: transparent;
+  border-color: #739587;
+}
+.player a {
+  border: none;
+  font-size: 13px;
+  text-underline-offset: 4px;
+  padding-inline: 4px;
+}
+.player progress {
+  width: 100%;
+  accent-color: #ebcd89;
+}
+.actions button:last-child {
+  background: #f6da9c;
+  color: #16382e;
+  border-color: transparent;
+}
+.actions + .row {
+  margin-top: 10px;
+}
+.notice {
+  font-size: 14px;
+  color: var(--primary-strong);
+  margin: 0 0 12px;
+}
+.library .primary {
+  background: var(--primary);
+  color: var(--surface);
+}
+.library button:disabled {
+  cursor: not-allowed;
+}
+.library ol,
+.library ul {
+  list-style: none;
+  padding: 0;
+  margin: 8px 0 0;
+}
+.entry {
+  border-top: 1px solid var(--border);
+  padding: 8px 0;
+  gap: 2px;
+}
+.entry button {
+  border: none;
+  padding: 6px;
+}
+.entry > button:first-child {
+  text-align: left;
+  justify-content: flex-start;
+  flex: 1 1 135px;
+}
+.entry small {
+  display: block;
+  font-size: 12px;
+  font-weight: 500;
+}
+.entry svg {
+  flex: none;
+}
+.group {
+  gap: 0;
+  margin-left: auto;
+}
+@media (max-width: 850px) {
+  .grid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0;
+  }
+  .library {
+    max-width: 600px;
+  }
+  .title {
+    margin: 5px 0 15px;
+  }
+  .player audio {
+    margin: 15px 0;
+  }
+}
+@media (max-width: 365px) {
+  .player a {
+    font-size: 12px;
+  }
+  .library .actions button {
+    font-size: 13px;
+  }
+}

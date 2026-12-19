@@ -278,3 +278,6 @@
   .playback { grid-column: 1; justify-self: center; }
 }
 
+.voice {display:block;max-width:100%;min-height:44px;margin-top:5px;font:inherit;font-size:14px;color:var(--studio-paper);background:var(--studio-raised);border:1px solid var(--studio-rule);border-radius:10px;padding:4px 7px;color-scheme:dark}
+.stageTop {flex-wrap:wrap}
+.surahName > div {min-width:0}

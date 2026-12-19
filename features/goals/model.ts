@@ -14,12 +14,18 @@ export function passageProgress(j: Journal, p?: Passage) {
   return {
     ids,
     target,
-    ready: ids.length - missing.length,
+    ready: ids.filter((id) => j.cards[id]?.level > 0 && j.cards[id].due > j.day)
+      .length,
+    assisted: ids.filter(
+      (id) => j.cards[id]?.level === 0 && j.cards[id].due > j.day,
+    ).length,
     due,
     fresh: missing.length - due.length,
   };
 }
-export const defaults: Goals & { passage?: Passage } = {
+export type Pace = "steady" | "frequent" | "extended";
+export type LearningGoals = Goals & { passage?: Passage; pace?: Pace };
+export const defaults: LearningGoals = {
   read: 5,
   recall: 2,
   lessons: 1,
@@ -77,21 +83,45 @@ export function mark(
   };
 }
 export const intervals = [0, 1, 3, 7, 14, 30];
-export function grade(j: Journal, id: string, remembered: boolean): Journal {
+export const schedules = {
+  steady: intervals,
+  frequent: [0, 1, 2, 4, 7, 14],
+  extended: [0, 2, 5, 10, 21, 45],
+};
+export function grade(
+  j: Journal,
+  id: string,
+  remembered: boolean | "help",
+  pace: Pace = "steady",
+): Journal {
   const card = j.cards[id];
   const updated = mark(j, "recall", [id]);
-  if (remembered && card?.due > j.day) return { ...updated, last: id };
-  const level = remembered
-    ? Math.min((card?.level ?? 0) + 1, intervals.length - 1)
-    : 0;
+  if (remembered === true && card?.due > j.day) return { ...updated, last: id };
+  const level =
+    remembered === true
+      ? Math.min((card?.level ?? 0) + 1, intervals.length - 1)
+      : 0;
   return {
     ...updated,
     last: id,
     cards: {
       ...j.cards,
-      [id]: { level, due: offset(j.day, intervals[level]) },
+      [id]: {
+        level,
+        due: offset(j.day, remembered === "help" ? 1 : schedules[pace][level]),
+      },
     },
   };
+}
+export function revisionQueue(j: Journal, goals: LearningGoals) {
+  const due = dueCards(j);
+  const fresh =
+    passageProgress(j, goals.passage)?.ids.filter((id) => !j.cards[id]) ?? [];
+  // A missed ayah can be retried even if today's unique count met the goal.
+  const retry = due.filter((id) => j.recall.includes(id));
+  const other = due.filter((id) => !j.recall.includes(id));
+  const room = goals.recall ? Math.max(0, goals.recall - j.recall.length) : 20;
+  return [...retry, ...other, ...fresh].slice(0, retry.length + room);
 }
 export function dueCards(j: Journal) {
   return Object.keys(j.cards)

@@ -34,6 +34,7 @@ const targets = z.object({
 });
 const schemas: Record<string, z.ZodType> = {
   "myMuslim:quranGoals": targets.extend({
+    pace: z.enum(["steady", "frequent", "extended"]).optional(),
     passage: z
       .object({ chapter: n.min(1).max(114), first: n.min(1), last: n.min(1) })
       .refine(
@@ -46,6 +47,9 @@ const schemas: Record<string, z.ZodType> = {
   "myMuslim:readingView": z.object({
     focus: z.boolean(),
     english: z.boolean(),
+    edition: z.enum(["ms.basmeih", "en.sahih"]).optional(),
+    tajwid: z.boolean().optional(),
+    words: z.boolean().optional(),
   }),
   "myMuslim:quranJournal": z.object({
     day: z.iso.date(),

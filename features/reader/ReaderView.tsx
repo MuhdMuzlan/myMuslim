@@ -1,6 +1,8 @@
 "use client";
 import ranges from "../family-circle/ranges.json";
 import Link from "next/link";
+import { useVoice, useRecording } from "../audio/hooks";
+import { voices } from "../audio/tracks";
 import { useSaved } from "../useSaved";
 import { useJournal } from "../goals/useJournal";
 import { mark } from "../goals/model";
@@ -8,6 +10,7 @@ import { read, write } from "@/features/account/storage";
 
 import {
   ArrowUpRight,
+  BookOpen,
   Bookmark,
   BookmarkCheck,
   ChevronDown,
@@ -17,17 +20,21 @@ import {
   Search,
   X,
 } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import {
   defaultChapter,
   defaultChapterSummary,
   listChapters,
-  loadChapter,
+  loadArabic,
+  loadRecitation,
+  type Recitation,
   translationName,
   type Chapter,
   type ChapterSummary,
 } from "@/lib/quran";
 import styles from "./ReaderView.module.css";
+import { StudyLine, StudyTools, WordLesson } from "./study/Study";
+import { useStudy, type Preferences } from "./study/useStudy";
 
 export type ReadingPosition = { chapter: number; verse: number };
 
@@ -80,13 +87,44 @@ export function ReaderView({
       (p.chapter < range.last.chapter ||
         (p.chapter === range.last.chapter && p.verse <= range.last.verse)));
   const back = "/?familyJuz=" + juz + "#community";
-  const [view, setView] = useSaved("readingView", {
+  const [view, setView] = useSaved<Preferences>("readingView", {
     focus: false,
     english: true,
+    edition: "ms.basmeih",
   });
+  const study = useStudy(selection.chapter, view);
+  const [lesson, setLesson] = useState<{
+    chapter: number;
+    verse: number;
+    index: number;
+  }>();
+  const translated = (n: number) => study.translation.data?.[n - 1] ?? "";
   const { journal, update, goals } = useJournal();
   const [playing, setPlaying] = useState("");
   const audio = useRef<HTMLAudioElement>(null);
+  const [voice, changeVoice] = useVoice();
+  const recording = useRecording(selection.chapter, voice);
+  const [local, setLocal] = useState<{ url: string; data: Recitation }>();
+  const stopAt = useRef<number | null>(null);
+  useEffect(() => {
+    const url = recording?.url;
+    if (!url) return;
+    const abort = new AbortController();
+    loadRecitation(selection.chapter, abort.signal, voice)
+      .then((data) => {
+        if (!abort.signal.aborted) setLocal({ url, data });
+      })
+      .catch(() => {});
+    return () => abort.abort();
+  }, [recording, selection.chapter, voice]);
+  const openWord = useCallback(
+    (chapter: number, verse: number, index: number) => {
+      audio.current?.pause();
+      setPlaying("");
+      setLesson({ chapter, verse, index });
+    },
+    [],
+  );
   function listen(chapter: number, verse: number) {
     const player = audio.current;
     if (!player) return;
@@ -96,12 +134,22 @@ export function ReaderView({
       setPlaying("");
       return;
     }
+    const timing =
+      local && local.url === recording?.url
+        ? local.data.timings.find((t) => t.verse === verse)
+        : undefined;
     const src =
-      "https://everyayah.com/data/Alafasy_128kbps/" +
-      String(chapter).padStart(3, "0") +
-      String(verse).padStart(3, "0") +
-      ".mp3";
+      timing && local
+        ? local.url
+        : "https://everyayah.com/data/" +
+          voices[voice].ayah +
+          "/" +
+          String(chapter).padStart(3, "0") +
+          String(verse).padStart(3, "0") +
+          ".mp3";
     if (player.src !== src) player.src = src;
+    stopAt.current = timing?.end ?? null;
+    if (timing) player.currentTime = timing.start;
     setPlaying(id);
     player.play().catch((error) => {
       if (error.name !== "AbortError" && player.src === src) {
@@ -196,7 +244,7 @@ export function ReaderView({
     }
     const controller = new AbortController();
     setChapterError(null);
-    loadChapter(id, controller.signal)
+    loadArabic(id, controller.signal)
       .then((nextChapter) => {
         if (!controller.signal.aborted) setChapter(nextChapter);
       })
@@ -207,7 +255,13 @@ export function ReaderView({
   }, [selection.chapter, chapterRetry]);
 
   useEffect(() => {
-    if (!currentChapter || pendingScroll?.chapter !== currentChapter.id) return;
+    if (
+      !currentChapter ||
+      pendingScroll?.chapter !== currentChapter.id ||
+      study.translation.pending ||
+      study.words.pending
+    )
+      return;
     const frame = requestAnimationFrame(() => {
       const ayah = document.getElementById(
         ayahId(pendingScroll.chapter, pendingScroll.verse),
@@ -218,7 +272,12 @@ export function ReaderView({
       setPendingScroll(null);
     });
     return () => cancelAnimationFrame(frame);
-  }, [currentChapter, pendingScroll]);
+  }, [
+    currentChapter,
+    pendingScroll,
+    study.translation.pending,
+    study.words.pending,
+  ]);
 
   useEffect(() => {
     if (!picker) return;
@@ -307,7 +366,7 @@ export function ReaderView({
           .filter((verse) =>
             /^\d+$/.test(search)
               ? verse.number === Number(search)
-              : normalizeSearch(verse.translation).includes(search) ||
+              : normalizeSearch(translated(verse.number)).includes(search) ||
                 normalizeSearch(verse.arabic).includes(search),
           )
           .slice(0, 12)
@@ -317,6 +376,14 @@ export function ReaderView({
     <div className={`page reader-page ${styles.reader}`}>
       <div className={"page-heading " + styles.title}>
         <h1>{range ? "Juz " + juz : "Read the Quran"}</h1>
+        {!range && (
+          <Link
+            className={styles.book}
+            href={`/mushaf?at=${selection.chapter}:${selection.verse}`}
+          >
+            <BookOpen size={18} /> Full-page Mushaf
+          </Link>
+        )}
         {range && (
           <p>
             <span role="status" style={{ overflowWrap: "anywhere" }}>
@@ -370,6 +437,13 @@ export function ReaderView({
 
       <audio
         ref={audio}
+        onTimeUpdate={(e) => {
+          if (
+            stopAt.current !== null &&
+            e.currentTarget.currentTime >= stopAt.current
+          )
+            e.currentTarget.pause();
+        }}
         onError={(e) => {
           if (e.currentTarget.hasAttribute("src")) {
             setPlaying("");
@@ -392,12 +466,22 @@ export function ReaderView({
         >
           One ayah
         </button>
-        <button
-          aria-pressed={view.english}
-          onClick={() => setView({ ...view, english: !view.english })}
+        <select
+          aria-label="Reciter"
+          className={styles.reciter}
+          value={voice}
+          onChange={(e) => {
+            audio.current?.pause();
+            setPlaying("");
+            changeVoice(Number(e.target.value));
+          }}
         >
-          Translation
-        </button>
+          {voices.map((v, i) => (
+            <option key={v.code} value={i}>
+              {v.name}
+            </option>
+          ))}
+        </select>
         <div
           className={styles.fontControls}
           role="group"
@@ -421,6 +505,21 @@ export function ReaderView({
           </button>
         </div>
       </div>
+      <StudyTools view={view} save={setView} study={study} />
+      {lesson &&
+        lesson.chapter === selection.chapter &&
+        study.words.data?.[lesson.verse - 1] && (
+          <WordLesson
+            words={study.words.data[lesson.verse - 1]}
+            index={lesson.index}
+            reference={lesson.chapter + ":" + lesson.verse}
+            translation={translated(lesson.verse)}
+            language={study.edition === "ms.basmeih" ? "ms" : "en"}
+            tajwid={!!view.tajwid}
+            close={() => setLesson(undefined)}
+            listen={() => listen(lesson.chapter, lesson.verse)}
+          />
+        )}
       {currentChapter ? (
         <section aria-labelledby="reader-surah-heading">
           <header className={styles.surahHeading}>
@@ -446,6 +545,7 @@ export function ReaderView({
               )
               .map((verse) => {
                 const id = currentChapter.id + ":" + verse.number;
+                const words = study.words.data?.[verse.number - 1];
                 const done = journal.read.includes(id);
                 const next =
                   verse.number < currentChapter.verseCount
@@ -541,11 +641,25 @@ export function ReaderView({
                         dir="rtl"
                         style={{ fontSize }}
                       >
-                        {verse.arabic}
+                        {words ? (
+                          <StudyLine
+                            words={words}
+                            interactive={!!view.words}
+                            tajwid={!!view.tajwid}
+                            chapter={position.chapter}
+                            verse={position.verse}
+                            open={openWord}
+                          />
+                        ) : (
+                          verse.arabic
+                        )}
                       </p>
-                      {view.english && verse.translation && (
-                        <p className={styles.translation}>
-                          {verse.translation}
+                      {view.english && translated(verse.number) && (
+                        <p
+                          className={styles.translation}
+                          lang={study.edition === "ms.basmeih" ? "ms" : "en"}
+                        >
+                          {translated(verse.number)}
                         </p>
                       )}
                     </div>
@@ -627,8 +741,14 @@ export function ReaderView({
             </div>
           )}
           <p className={styles.attribution}>
-            {view.english && "English translation by " + translationName + ". "}
-            Ayah audio by Mishary Alafasy via EveryAyah.
+            {view.english &&
+              (study.edition === "ms.basmeih"
+                ? "Terjemahan oleh Abdullah Muhammad Basmeih. "
+                : "English translation by " + translationName + ". ")}
+            {(view.tajwid || view.words) &&
+              "Tajwid and word data via Quran.com. "}
+            Ayah audio by {voices[voice].name} via{" "}
+            {recording?.url ? "MP3Quran" : "EveryAyah"}.
           </p>
         </section>
       ) : chapterError === selection.chapter ? (
@@ -817,7 +937,9 @@ export function ReaderView({
                       >
                         <span>
                           <strong>Ayah {verse.number}</strong>
-                          <small>{verse.translation || verse.arabic}</small>
+                          <small>
+                            {translated(verse.number) || verse.arabic}
+                          </small>
                         </span>
                         <ChevronRight size={17} aria-hidden="true" />
                       </button>

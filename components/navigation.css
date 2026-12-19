@@ -122,3 +122,9 @@
     font-size: 12px;
   }
 }
+@media(max-width:440px){.mode-wrap nav a svg{display:none}}
+@media(max-width:540px){
+ .mode-wrap nav a svg{display:none}
+ .mode-wrap nav a{padding-inline:3px;font-size:clamp(11px,3.4vw,13px)}
+ .mode-wrap nav{gap:1px}
+}

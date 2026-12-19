@@ -23,6 +23,14 @@ export function Continue() {
         </Link>
       </div>
       <div className="reading-actions">
+        <a href="/audio">
+          <Headphones size={18} />
+          Audio
+        </a>
+        <Link href="/mushaf">
+          <BookOpen size={18} />
+          Mushaf
+        </Link>
         <Link href={"/studio?chapter=" + chapter.id + "&verse=" + verse}>
           <Headphones size={18} />
           Practise ayah

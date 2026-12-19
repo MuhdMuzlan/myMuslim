@@ -1,4 +1,6 @@
 import { chapterCatalog, openingRecitation, openingVerses } from "./quran-data.json";
+import { packFor } from "@/features/audio/downloads/storage";
+import { voices, trackKey } from "@/features/audio/tracks";
 
 export type ChapterSummary = {
   id: number;
@@ -49,8 +51,6 @@ type WordTimingResponse = {
 
 const mp3Quran = "https://api.mp3quran.net/v4";
 const alQuranCloud = "https://api.alquran.cloud/v1";
-const recitationId = "mishary-alafasy/r1";
-const reciter = "Mishary Alafasy";
 
 export const translationName = "Saheeh International";
 
@@ -60,7 +60,9 @@ export const defaultChapterSummary: ChapterSummary = chapterCatalog[0];
 export const defaultChapter: Chapter = { ...defaultChapterSummary, verses: openingVerses };
 
 const chapters = new Map<number, Chapter>([[defaultChapter.id, defaultChapter]]);
-const recitations = new Map<number, Recitation>([[defaultChapter.id, openingRecitation]]);
+const arabicChapters = new Map<number, Chapter>([[defaultChapter.id, defaultChapter]]);
+const translations = new Map<string, string[]>([["en.sahih/1", openingVerses.map(v => v.translation)]]);
+const recitations = new Map<string, Recitation>([[trackKey({chapter:1,voice:0}), openingRecitation]]);
 
 export async function listChapters(signal?: AbortSignal): Promise<ChapterSummary[]> {
   signal?.throwIfAborted();
@@ -80,45 +82,76 @@ async function fetchData<T>(url: string, signal?: AbortSignal): Promise<T> {
   return data;
 }
 
-export async function loadChapter(id: number, signal?: AbortSignal): Promise<Chapter> {
+export async function loadArabic(id: number, signal?: AbortSignal): Promise<Chapter> {
   signal?.throwIfAborted();
   const summary = getChapterSummary(id);
-  const cached = chapters.get(id);
+  const cached = arabicChapters.get(id);
   if (cached) return cached;
+  const saved = await packFor(id);
+  if (saved) return saved.chapter;
 
-  const [source, translation] = await Promise.all([
-    fetchData<TextResponse>(`${mp3Quran}/surahs/${id}/text`, signal),
-    fetchData<TranslationResponse>(`${alQuranCloud}/surah/${id}/en.sahih`, signal),
-  ]);
+  const source = await fetchData<TextResponse>(`${mp3Quran}/surahs/${id}/text`, signal);
 
-  if (source.surah !== id || translation.number !== id || source.ayahs.length !== summary.verseCount) {
+  if (source.surah !== id || source.ayahs.length !== summary.verseCount) {
     throw new Error("The surah text response was incomplete.");
   }
 
-  const translatedVerses = new Map(translation.ayahs.map(verse => [verse.numberInSurah, verse.text]));
-  const verses = source.ayahs.map(([number, sourceWords]): Verse => {
-    const translation = translatedVerses.get(number);
-    if (translation === undefined || sourceWords.length === 0) throw new Error("The ayah text was incomplete.");
+  const verses = source.ayahs.map(([number, sourceWords], index): Verse => {
+    if (number !== index + 1 || sourceWords.length === 0) throw new Error("The ayah text was incomplete.");
     const words = sourceWords.map(([position, text]) => ({ position, text }));
-    return { number, arabic: words.map(word => word.text).join(" "), translation, words };
+    return { number, arabic: words.map(word => word.text).join(" "), translation: "", words };
   });
 
   const chapter = { ...summary, verses };
+  arabicChapters.set(id, chapter);
+  return chapter;
+}
+
+export async function loadTranslation(id: number, edition: "en.sahih" | "ms.basmeih", signal?: AbortSignal) {
+  signal?.throwIfAborted();
+  const key = edition + "/" + id;
+  const cached = translations.get(key);
+  if (cached) return cached;
+  const saved = await packFor(id);
+  if (saved) return edition==="ms.basmeih"?saved.malay:saved.chapter.verses.map(v=>v.translation);
+  const summary = getChapterSummary(id);
+  const data = await fetchData<TranslationResponse & { edition: { identifier: string } }>(
+    `${alQuranCloud}/surah/${id}/${edition}`, signal);
+  if (data.number !== id || data.edition.identifier !== edition || data.ayahs.length !== summary.verseCount ||
+    data.ayahs.some((v,i) => v.numberInSurah !== i + 1 || !v.text?.trim())) throw Error("Incomplete translation");
+  const text = data.ayahs.map(v => v.text);
+  translations.set(key, text);
+  return text;
+}
+
+export async function loadChapter(id: number, signal?: AbortSignal): Promise<Chapter> {
+  signal?.throwIfAborted();
+  const cached = chapters.get(id);
+  if (cached) return cached;
+  const [arabic, text] = await Promise.all([loadArabic(id, signal), loadTranslation(id, "en.sahih", signal)]);
+  const chapter = {...arabic, verses: arabic.verses.map(v => ({...v, translation: text[v.number - 1]}))};
   chapters.set(id, chapter);
   return chapter;
 }
 
-export async function loadRecitation(id: number, signal?: AbortSignal): Promise<Recitation> {
+export async function loadRecitation(id: number, signal?: AbortSignal, voice=0): Promise<Recitation> {
   signal?.throwIfAborted();
   getChapterSummary(id);
-  const cached = recitations.get(id);
+  const {name:reciter,code:recitationId}=voices[voice];
+  const key=trackKey({chapter:id,voice});
+  const cached = recitations.get(key);
   if (cached) return cached;
+  const saved=await packFor(id,voice);
+  if(saved)return saved.recitation;
 
   const url = `${mp3Quran}/recitations/${recitationId}/surahs/${id}`;
   const [audio, verses, words] = await Promise.all([
     fetchData<AudioResponse>(url, signal),
     fetchData<VerseTimingResponse>(`${url}/ayah-timings`, signal),
-    fetchData<WordTimingResponse>(`${url}/word-timings`, signal),
+    fetchData<WordTimingResponse>(`${url}/word-timings`, signal).catch(() => {
+      signal?.throwIfAborted();
+      return {surah:id,words:[],estimated:[]};
+    }),
   ]);
 
   if (audio.surah !== id || verses.surah !== id || words.surah !== id || !audio.files.original.url) {
@@ -150,6 +183,6 @@ export async function loadRecitation(id: number, signal?: AbortSignal): Promise<
   }
 
   const recitation = { source: audio.files.original.url, reciter, timings };
-  recitations.set(id, recitation);
+  recitations.set(key, recitation);
   return recitation;
 }

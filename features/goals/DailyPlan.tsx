@@ -176,6 +176,7 @@ export function DailyPlan() {
             e.preventDefault();
             const form = new FormData(e.currentTarget);
             setGoals({
+              ...goals,
               read: Number(form.get("read")),
               recall: Number(form.get("recall")),
               lessons: Number(form.get("lessons")),

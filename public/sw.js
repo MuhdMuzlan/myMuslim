@@ -1,7 +1,11 @@
-const CACHE = "myMuslim-v15";
+const CACHE = "myMuslim-v19";
 const SHELL = [
   "/",
   "/read",
+  "/audio",
+  "/studio",
+  "/hafazan",
+  "/family-hafazan",
   "/sky.svg",
   "/quran.svg",
   "/manifest.webmanifest",
@@ -13,7 +17,14 @@ self.addEventListener("install", (event) => {
     (async () => {
       const cache = await caches.open(CACHE);
       await cache.addAll(SHELL);
-      for (const url of ["/", "/read"]) {
+      for (const url of [
+        "/",
+        "/read",
+        "/audio",
+        "/studio",
+        "/hafazan",
+        "/family-hafazan",
+      ]) {
         const html = await (await cache.match(url)).text();
         const files = new Set(
           Array.from(
@@ -24,6 +35,19 @@ self.addEventListener("install", (event) => {
           ),
         );
         await cache.addAll([...files]);
+      }
+      const fonts = await cache.keys();
+      for (const request of fonts.filter((r) => r.url.endsWith(".css"))) {
+        const css = await (await cache.match(request)).text();
+        const urls = Array.from(
+          css.matchAll(/url\(["']?([^"'()]+\.woff2)["']?\)/g),
+          (m) => new URL(m[1], request.url),
+        );
+        await Promise.all(
+          urls
+            .filter((u) => u.origin === self.location.origin)
+            .map((u) => cache.add(u.href).catch(() => {})),
+        );
       }
       await self.skipWaiting();
     })(),
@@ -55,7 +79,9 @@ self.addEventListener("fetch", (event) => {
     return;
   if (
     url.origin !== self.location.origin &&
-    !["api.mp3quran.net", "api.alquran.cloud"].includes(url.hostname)
+    !["api.mp3quran.net", "api.alquran.cloud", "api.quran.com"].includes(
+      url.hostname,
+    )
   )
     return;
   event.respondWith(
@@ -69,6 +95,7 @@ self.addEventListener("fetch", (event) => {
       } catch {
         return (
           (await cache.match(request)) ||
+          (request.mode === "navigate" && (await cache.match(url.pathname))) ||
           (request.mode === "navigate"
             ? await cache.match("/")
             : Response.error())

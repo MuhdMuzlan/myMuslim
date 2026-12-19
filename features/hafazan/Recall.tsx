@@ -1,5 +1,6 @@
 "use client";
 import { Mic } from "lucide-react";
+import Link from "next/link";
 import { useState } from "react";
 import { useJournal } from "../goals/useJournal";
 import { dueCards, grade, passageProgress } from "../goals/model";
@@ -31,12 +32,15 @@ export function Recall({
     plan?.due.find((key) => key !== id) ??
     plan?.ids.find((key) => key !== id && !journal.cards[key]);
   function rate(success: boolean) {
-    update((j) => grade(j, id, success));
+    update((j) => grade(j, id, success, goals.pace));
     setHint(0);
     reveal(false);
   }
   return (
     <div className={styles.recall}>
+      <Link href="/hafazan" style={{ color: "var(--studio-gold)" }}>
+        Revision plan &amp; similar ayat
+      </Link>
       {masked && hint > 0 && (
         <p lang="ar" dir="rtl">
           {words
@@ -145,7 +149,9 @@ export function Recall({
                   ? "New"
                   : journal.cards[key].due <= journal.day
                     ? "Review due"
-                    : "Remembered"}
+                    : journal.cards[key].level === 0
+                      ? "With help"
+                      : "Remembered"}
               </option>
             ))}
           </select>

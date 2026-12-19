@@ -28,6 +28,8 @@ import {
 import { Recall } from "../hafazan/Recall";
 import { LocalPractice } from "./LocalPractice";
 import styles from "./RecitationStudio.module.css";
+import { useVoice, useRecording } from "../audio/hooks";
+import { voices } from "../audio/tracks";
 
 export type PassageSelection = { chapter: number; verse: number };
 export type PracticeMode = "Listen & follow" | "Hafazan" | "Drill";
@@ -77,6 +79,8 @@ export function RecitationStudio({
 }) {
   const [mode, setMode] = useState<PracticeMode>(initialMode);
   const [chapterId, setChapterId] = useState(selection.chapter);
+  const [voice, changeVoice] = useVoice();
+  const recording = useRecording(chapterId, voice);
   const [selectedVerse, setSelectedVerse] = useState(selection.verse);
   const [chapterData, setChapterData] = useState<Chapter | null>(
     selection.chapter === defaultChapter.id ? defaultChapter : null,
@@ -86,6 +90,7 @@ export function RecitationStudio({
   ]);
   const [recitationData, setRecitationData] = useState<{
     chapter: number;
+    voice: number;
     audio: Recitation;
   } | null>(null);
   const [textError, setTextError] = useState(false);
@@ -110,7 +115,11 @@ export function RecitationStudio({
 
   const chapter = chapterData?.id === chapterId ? chapterData : null;
   const recitation =
-    recitationData?.chapter === chapterId ? recitationData.audio : null;
+    recitationData?.chapter === chapterId &&
+    recitationData.voice === voice &&
+    recording
+      ? recitationData.audio
+      : null;
   const duration = mediaDuration || recitation?.timings.at(-1)?.end || 0;
   const elapsed = Math.min(time, duration);
   const timedVerse = hasPlayed ? atTime(recitation?.timings ?? [], time) : null;
@@ -143,10 +152,10 @@ export function RecitationStudio({
       .catch(() => {
         if (!controller.signal.aborted) setTextError(true);
       });
-    loadRecitation(chapterId, controller.signal)
+    loadRecitation(chapterId, controller.signal, voice)
       .then((data) => {
         if (!controller.signal.aborted)
-          setRecitationData({ chapter: chapterId, audio: data });
+          setRecitationData({ chapter: chapterId, voice, audio: data });
       })
       .catch(() => {
         if (!controller.signal.aborted)
@@ -155,7 +164,7 @@ export function RecitationStudio({
           );
       });
     return () => controller.abort();
-  }, [chapterId, attempt]);
+  }, [chapterId, attempt, voice]);
 
   useEffect(() => {
     if (!playing) return;
@@ -351,9 +360,9 @@ export function RecitationStudio({
         <section className={styles.stage} aria-label={`${mode} player`}>
           {recitation && (
             <audio
-              key={`${chapterId}-${attempt}`}
+              key={`${chapterId}-${attempt}-${voice}`}
               ref={audioRef}
-              src={recitation.source}
+              src={recording?.url ?? recitation.source}
               preload="metadata"
               onLoadedMetadata={(event) => syncMedia(event.currentTarget)}
               onPlaying={() => {
@@ -404,7 +413,23 @@ export function RecitationStudio({
               <Headphones size={19} aria-hidden="true" />
               <div>
                 <h2>{selectedSummary?.name ?? `Surah ${chapterId}`}</h2>
-                <span>{recitation?.reciter ?? "Recitation"}</span>
+                <select
+                  aria-label="Reciter"
+                  disabled={capturing}
+                  value={voice}
+                  className={styles.voice}
+                  onChange={(e) => {
+                    openChapter(chapterId, activeVerse);
+                    changeVoice(Number(e.target.value));
+                  }}
+                >
+                  {voices.map((v, i) => (
+                    <option key={v.code} value={i}>
+                      {v.name}
+                    </option>
+                  ))}
+                </select>
+                {recording?.url && <span>Downloaded</span>}
               </div>
             </div>
             {chapter && (

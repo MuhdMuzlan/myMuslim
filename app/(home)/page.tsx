@@ -143,7 +143,7 @@ export default function Home() {
         <section id="quran" aria-labelledby="quran-heading">
           <div className="row heading">
             <h2 id="quran-heading">myQuran</h2>
-            <Link href="/studio?mode=hafazan">
+            <Link href="/hafazan">
               Hafazan <ChevronRight size={16} />
             </Link>
           </div>
@@ -158,6 +158,10 @@ export default function Home() {
             <h2 id="community-heading">myCommunity</h2>
             <Infak />
           </div>
+          <Link href="/family-hafazan" className="family-hafazan-link">
+            <span><strong>Family Hafazan</strong><small>Guided reading and memory games · Share one device</small></span>
+            <ChevronRight size={21} aria-hidden="true"/>
+          </Link>
           <Circle today={today} key={profile?.id ?? "guest"} />
           <Events />
         </section>

@@ -1,3 +1,32 @@
+.reciter {
+  min-height:44px;
+  max-width:100%;
+  min-width:0;
+  padding:6px;
+  color:var(--primary-strong);
+  background:var(--surface);
+  border:1px solid var(--border);
+  border-radius:12px;
+  font:inherit;
+}
+@media (max-width:520px) {
+  .reciter {order:3;width:100%}
+}
+
+.book {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 14px;
+  margin-top: 12px;
+  border-radius: 12px;
+  color: var(--primary-strong);
+  background: var(--primary-soft);
+  text-decoration: none;
+  font-weight: 650;
+}
+
 .reader.reader {
   padding-bottom: 52px;
 }
@@ -346,10 +375,25 @@
 
 .results {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 4px;
   margin: 8px 0 0;
   padding: 0;
   list-style: none;
+}
+
+.results li {
+  min-width: 0;
+}
+
+@media (max-width: 420px) {
+  .results button:has(.resultArabic) {
+    flex-wrap: wrap;
+    row-gap: 0;
+  }
+  .results button .resultArabic {
+    flex: 1 0 100%;
+  }
 }
 
 .results button {

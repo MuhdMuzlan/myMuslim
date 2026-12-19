@@ -1327,3 +1327,7 @@
     font-size: 11px;
   }
 }
+.muslim .family-hafazan-link {display:flex;align-items:center;justify-content:space-between;gap:10px;padding:18px 20px;border-radius:18px;margin:0 0 14px;background:linear-gradient(120deg,#103e33,#215c4c);color:#fff9ec;text-decoration:none}
+.muslim .family-hafazan-link strong {font:600 21px "Lora Variable",serif}
+.muslim .family-hafazan-link small {display:block;color:#dcf1e9;font-size:13px;margin-top:5px}
+.muslim .family-hafazan-link svg {flex:none;color:#f5ce86}

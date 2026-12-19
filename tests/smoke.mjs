@@ -6,6 +6,10 @@ const origin = process.env.APP_URL || "http://localhost:3217";
 for (const path of [
   "/",
   "/read",
+  "/mushaf",
+  "/audio",
+  "/hafazan",
+  "/family-hafazan",
   "/learn",
   "/studio",
   "/prayer-times",
