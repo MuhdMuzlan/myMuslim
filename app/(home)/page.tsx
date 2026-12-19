@@ -7,7 +7,6 @@ import {
   CalendarDays,
   ChevronRight,
   Clock,
-  Mic,
 } from "lucide-react";
 import {
   Prayer,
@@ -83,10 +82,6 @@ export default function Home() {
               {p.today && <span>{hijri(p.today.hijri)}</span>}
             </div>
           </div>
-          <Link href="/read?voice=1" className="voice-cta">
-            <Mic size={16} aria-hidden="true" />
-            Live recite
-          </Link>
         </div>
 
         <aside className="prayer-strip" aria-label="Next prayer and Adzan">
@@ -110,36 +105,46 @@ export default function Home() {
             )}
           </div>
           <div className="prayer-strip-actions">
-            <button
-              type="button"
-              className="adzan-chip"
-              aria-pressed={adzan.settings.enabled && !adzan.mutedToday}
-              onClick={() =>
-                adzan.mutedToday && adzan.settings.enabled
-                  ? adzan.resume()
-                  : adzan.save({
-                      ...adzan.settings,
-                      enabled: !adzan.settings.enabled,
-                    })
-              }
-            >
-              {adzan.settings.enabled ? (
-                <>
-                  <Bell size={14} aria-hidden="true" />{" "}
-                  {adzan.mutedToday
-                    ? "Resume Adzan"
-                    : adzan.quietNow
-                      ? "Quiet hours"
-                      : !adzan.next
-                        ? "Adzan · Check setup"
-                        : "Adzan on"}
-                </>
-              ) : (
-                <>
-                  <BellOff size={14} aria-hidden="true" /> Adzan off
-                </>
-              )}
-            </button>
+            {!p.place ? (
+              <a
+                href="#prayer"
+                className="adzan-chip"
+                onClick={() => view("prayer")}
+              >
+                Set prayer area
+              </a>
+            ) : (
+              <button
+                type="button"
+                className="adzan-chip"
+                aria-pressed={adzan.settings.enabled && !adzan.mutedToday}
+                onClick={() =>
+                  adzan.mutedToday && adzan.settings.enabled
+                    ? adzan.resume()
+                    : adzan.save({
+                        ...adzan.settings,
+                        enabled: !adzan.settings.enabled,
+                      })
+                }
+              >
+                {adzan.settings.enabled ? (
+                  <>
+                    <Bell size={14} aria-hidden="true" />{" "}
+                    {adzan.mutedToday
+                      ? "Resume Adzan"
+                      : adzan.quietNow
+                        ? "Quiet hours"
+                        : !adzan.next
+                          ? "Check schedule"
+                          : "Adzan on"}
+                  </>
+                ) : (
+                  <>
+                    <BellOff size={14} aria-hidden="true" /> Adzan off
+                  </>
+                )}
+              </button>
+            )}
             <a href="#prayer" onClick={() => view("prayer")}>
               Times &amp; Adzan <ChevronRight size={15} />
             </a>

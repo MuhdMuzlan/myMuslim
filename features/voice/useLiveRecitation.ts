@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import { useAccount } from "@/features/account/Session";
 import {
   alignSegment,
   createAlignment,
@@ -74,9 +75,11 @@ export function useLiveRecitation({
     state: AlignmentState;
   }) => string | void;
 }) {
+  const { profile } = useAccount();
   const [status, setStatus] = useState<VoiceStatus>("idle");
   const [mode, setMode] = useState<VoiceEngineMode>("browser");
-  const [cloudAvailable, setCloudAvailable] = useState(false);
+  const [serverCloud, setServerCloud] = useState(false);
+  const cloudAvailable = serverCloud && Boolean(profile);
   const [notice, setNotice] = useState("");
   const [state, setState] = useState<AlignmentState>(() =>
     createAlignment(words),
@@ -107,7 +110,7 @@ export function useLiveRecitation({
     fetch("/api/recitation")
       .then((r) => (r.ok ? r.json() : null))
       .then((data) => {
-        if (live && data?.cloudAvailable) setCloudAvailable(true);
+        if (live && data?.cloudAvailable) setServerCloud(true);
       })
       .catch(() => {});
     return () => {
@@ -186,7 +189,7 @@ export function useLiveRecitation({
           total: next.words.length,
           state: next,
         });
-        if (following && recognitionRef.current && activeRef.current)
+        if (following && activeRef.current)
           followKey.current = following;
         else stop();
       }
@@ -533,7 +536,12 @@ export function useLiveRecitation({
     committedRef.current = next;
     completedKeyRef.current = "";
     setState(next);
-  }, [stop]);
+    setNotice("");
+    if (next.words.length && !next.completed && !next.needsReview) {
+      if (mode === "cloud" && cloudAvailable) void startCloudEngine();
+      else startBrowserEngine();
+    }
+  }, [cloudAvailable, mode, startBrowserEngine, startCloudEngine, stop]);
 
   const skipCurrent = useCallback(() => {
     const next = skipCurrentWord(committedRef.current);

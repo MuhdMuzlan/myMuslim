@@ -7,7 +7,12 @@ import {
 
 export async function GET() {
   const provider = detectCloudProvider();
-  return json({ cloudAvailable: Boolean(provider), provider });
+  return json({ cloudAvailable: Boolean(provider) });
+}
+
+function baseMime(raw: string): string {
+  const cleaned = raw.split(";")[0]?.trim().toLowerCase();
+  return cleaned || "audio/webm";
 }
 
 async function transcribeWithOpenAI(audio: Blob) {
@@ -24,7 +29,7 @@ async function transcribeWithOpenAI(audio: Blob) {
     "https://api.openai.com/v1/audio/transcriptions",
     {
       method: "POST",
-      headers: { Authorization: "Bearer " + process.env.OPENAI_API_KEY },
+      headers: { Authorization: "Bearer " + process.env.OPENAI_API_KEY!.trim() },
       body: form,
       signal: AbortSignal.timeout(20_000),
     },
@@ -36,13 +41,13 @@ async function transcribeWithOpenAI(audio: Blob) {
 
 async function transcribeWithGemini(audio: Blob) {
   const base64 = Buffer.from(await audio.arrayBuffer()).toString("base64");
-  const mimeType = audio.type || "audio/webm";
+  const mimeType = baseMime(audio.type);
   const instruction =
     "Transcribe only the Arabic words actually heard, preserving omissions and repetitions. Do not complete verses. Return empty text for silence.";
 
   const url =
     "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=" +
-    encodeURIComponent(process.env.GEMINI_API_KEY!);
+    encodeURIComponent(process.env.GEMINI_API_KEY!.trim());
 
   const response = await fetch(url, {
     method: "POST",
@@ -77,10 +82,10 @@ export async function POST(request: Request) {
     return error("Cloud transcription is not configured on this server.", 501);
   }
 
-  const origin = request.headers.get("origin");
-  if (process.env.BETTER_AUTH_URL && origin) {
+  if (process.env.BETTER_AUTH_URL) {
+    const origin = request.headers.get("origin");
     try {
-      if (origin !== new URL(process.env.BETTER_AUTH_URL).origin) {
+      if (!origin || origin !== new URL(process.env.BETTER_AUTH_URL).origin) {
         return error("Origin rejected", 403);
       }
     } catch {
@@ -104,6 +109,9 @@ export async function POST(request: Request) {
     if (!(audio instanceof Blob) || audio.size === 0) {
       return error("Missing audio chunk.", 400);
     }
+    if (audio.type && !baseMime(audio.type).startsWith("audio/")) {
+      return error("Unsupported audio format.", 415);
+    }
     if (audio.size > MAX_AUDIO_BYTES) {
       return error("Audio chunk exceeds 2 MB limit.", 413);
     }
@@ -113,7 +121,7 @@ export async function POST(request: Request) {
         ? await transcribeWithOpenAI(audio)
         : await transcribeWithGemini(audio);
 
-    return json({ text, provider });
+    return json({ text });
   } catch {
     return error("Transcription unavailable. Try browser voice mode.", 503);
   }

@@ -1110,7 +1110,11 @@ export function ReaderView({
                           >
                             {isPosition &&
                             liveActive &&
-                            live.state.words.length > 0 ? (
+                            live.state.words.length > 0 &&
+                            (live.status === "listening" ||
+                              live.status === "starting" ||
+                              live.state.matched > 0 ||
+                              live.state.mistakes > 0) ? (
                               <LiveAyahLine words={live.state.words} />
                             ) : words ? (
                               <StudyLine

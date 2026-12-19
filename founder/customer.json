@@ -1,0 +1,33 @@
+{
+  "business": "myMuslim — Ad-free Al-Quran, Live Voice Recitation, Hafazan, Tadarus Groups & Malaysia Adzan PWA",
+  "target": "Malaysian Muslims (18 to 60) who read or memorize Al-Quran regularly or coordinate family/friend Tadarus groups",
+  "where": "Malaysia (Klang Valley, Johor, Penang, Sabah/Sarawak — online PWA)",
+  "age": [18, 60],
+  "segments": [
+    {"name": "Daily Quran reader & working adult", "share": 0.40, "income": [36000, 120000]},
+    {"name": "Hafazan / revision learner (student or adult)", "share": 0.30, "income": [12000, 72000]},
+    {"name": "Family Tadarus organizer (parent / elder sibling)", "share": 0.30, "income": [48000, 140000]}
+  ],
+  "behaviours": [
+    {"name": "Ad-fatigued switcher", "share": 0.25, "how": "Quit Muslim Pro over unskippable ads and privacy worries; wants something clean."},
+    {"name": "WhatsApp Tadarus coordinator", "share": 0.20, "how": "Manages a 30-juz family list in WhatsApp every Ramadan and monthly khatam."},
+    {"name": "Solo Hafazan reviser", "share": 0.20, "how": "Revises memorized surahs alone at night; wants voice checking without paying $15/mo."},
+    {"name": "Traditional Mushaf loyalist", "share": 0.15, "how": "Prefers clean Arabic Mushaf pages and Bahasa Melayu translation, hates cluttered screens."},
+    {"name": "iPhone PWA sceptic", "share": 0.10, "how": "Expects an App Store icon and reliable background Azan without extra setup steps."},
+    {"name": "Offline commuter / kampung traveller", "share": 0.10, "how": "Needs audio and prayer times to keep working with weak or no mobile signal."}
+  ],
+  "objections": [
+    "Why use a web app instead of installing from App Store or Google Play?",
+    "Will live voice tracking actually recognize my Malaysian Arabic recitation accurately?",
+    "Will Adzan notifications actually ring reliably on my iPhone/Android when the browser is closed?",
+    "Can my parents figure out Tadarus group invite codes without getting confused?",
+    "Is the Quran text and Bahasa Melayu translation authentic and accurate?",
+    "I already use Quran.com and Waktu Solat — why switch?"
+  ],
+  "habits": [
+    "reads 1–2 pages after Subuh or Maghrib on their phone",
+    "coordinates a family 30-juz Tadarus or Friday Surah Al-Kahf group on WhatsApp",
+    "checks JAKIM waktu solat for their Selangor/KL/home district daily",
+    "revises short surahs and Surah Al-Mulk before sleep"
+  ]
+}

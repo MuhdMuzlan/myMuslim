@@ -22,6 +22,13 @@ for (const path of [
       assert.match(html, /Tadarus Groups/);
       assert.match(html, /Prayer Times/);
       assert.match(html, /Adzan reminder/);
+      assert.doesNotMatch(html, /Opening myMuslim…/);
+      assert.match(html, /Set prayer area/);
+    }
+    if (path === "/manifest.webmanifest") {
+      const manifest = await response.json();
+      assert.match(manifest.description, /Al-Quran/);
+      assert.doesNotMatch(manifest.description, /daily ibadah/);
     }
   });
 }
@@ -33,11 +40,12 @@ for (const removed of ["/learn", "/studio", "/family-hafazan"]) {
   });
 }
 
-test("Recitation capability endpoint reports availability", async () => {
+test("Recitation capability endpoint reports availability without leaking provider", async () => {
   const r = await fetch(origin + "/api/recitation");
   assert.equal(r.status, 200);
   const data = await r.json();
   assert.equal(typeof data.cloudAvailable, "boolean");
+  assert.equal("provider" in data, false);
 });
 
 test("Unknown prayer zones are rejected", async () => {

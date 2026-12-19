@@ -1,7 +1,7 @@
 {
   "name": "myMuslim",
   "short_name": "myMuslim",
-  "description": "Prayer times, daily ibadah, community and Quran learning.",
+  "description": "Ad-free Al-Quran reading, live voice tracking, Hafazan, Tadarus groups, prayer times and Adzan reminders.",
   "start_url": "/",
   "display": "standalone",
   "background_color": "#f5f7f3",

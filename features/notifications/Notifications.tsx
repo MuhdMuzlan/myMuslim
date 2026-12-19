@@ -19,11 +19,14 @@ async function subscription() {
 export async function disable() {
   const sub = await subscription();
   if (sub) {
-    await api("notifications", {
-      action: "unsubscribe",
-      endpoint: sub.endpoint,
-    });
-    await sub.unsubscribe();
+    try {
+      await api("notifications", {
+        action: "unsubscribe",
+        endpoint: sub.endpoint,
+      });
+    } finally {
+      await sub.unsubscribe().catch(() => {});
+    }
   }
 }
 const Context = createContext({

@@ -1,4 +1,4 @@
-const CACHE = "myMuslim-v26";
+const CACHE = "myMuslim-v27";
 const SHELL = [
   "/",
   "/read",
@@ -11,6 +11,15 @@ const SHELL = [
   "/manifest.webmanifest",
   "/icon.svg",
 ];
+
+const CACHEABLE_HOSTS = new Set([
+  "api.mp3quran.net",
+  "apiquran.mp3quran.net",
+  "api.alquran.cloud",
+  "api.quran.com",
+  "everyayah.com",
+  "audio.qurancdn.com",
+]);
 
 self.addEventListener("install", (event) => {
   event.waitUntil(
@@ -25,7 +34,9 @@ self.addEventListener("install", (event) => {
         "/hafazan",
         "/prayer-times",
       ]) {
-        const html = await (await cache.match(url)).text();
+        const res = await cache.match(url);
+        if (!res) continue;
+        const html = await res.text();
         const files = new Set(
           Array.from(
             html.matchAll(
@@ -34,25 +45,28 @@ self.addEventListener("install", (event) => {
             (match) => match[1],
           ),
         );
-        await cache.addAll([...files]);
+        await Promise.allSettled([...files].map((f) => cache.add(f)));
       }
       const fonts = await cache.keys();
       for (const request of fonts.filter((r) => r.url.endsWith(".css"))) {
-        const css = await (await cache.match(request)).text();
+        const res = await cache.match(request);
+        if (!res) continue;
+        const css = await res.text();
         const urls = Array.from(
           css.matchAll(/url\(["']?([^"'()]+\.woff2)["']?\)/g),
           (m) => new URL(m[1], request.url),
         );
-        await Promise.all(
+        await Promise.allSettled(
           urls
             .filter((u) => u.origin === self.location.origin)
-            .map((u) => cache.add(u.href).catch(() => {})),
+            .map((u) => cache.add(u.href)),
         );
       }
       await self.skipWaiting();
     })(),
   );
 });
+
 self.addEventListener("activate", (event) => {
   event.waitUntil(
     (async () => {
@@ -66,6 +80,7 @@ self.addEventListener("activate", (event) => {
     })(),
   );
 });
+
 self.addEventListener("fetch", (event) => {
   const request = event.request;
   const url = new URL(request.url);
@@ -79,14 +94,22 @@ self.addEventListener("fetch", (event) => {
     return;
   if (
     url.origin !== self.location.origin &&
-    !["api.mp3quran.net", "api.alquran.cloud", "api.quran.com"].includes(
-      url.hostname,
-    )
+    !CACHEABLE_HOSTS.has(url.hostname)
   )
     return;
+
+  const isImmutable =
+    url.origin === self.location.origin &&
+    (url.pathname.startsWith("/_next/static/") ||
+      url.pathname.endsWith(".woff2"));
+
   event.respondWith(
     (async () => {
       const cache = await caches.open(CACHE);
+      if (isImmutable) {
+        const hit = await cache.match(request);
+        if (hit) return hit;
+      }
       try {
         const response = await fetch(request);
         if (response.ok && response.status === 200)
@@ -106,7 +129,13 @@ self.addEventListener("fetch", (event) => {
 });
 
 self.addEventListener("push", (event) => {
-  const { kind, tag, prayer, time, lead } = event.data?.json() || {};
+  let payload = {};
+  try {
+    payload = event.data?.json() || {};
+  } catch {
+    payload = {};
+  }
+  const { kind, tag, prayer, time, lead } = payload;
   const prayerBody = prayer
     ? lead > 0
       ? `${prayer} at ${time} · Prayer reminder`
@@ -142,7 +171,9 @@ self.addEventListener("push", (event) => {
     }),
   );
 });
+
 self.addEventListener("notificationclick", (event) => {
   event.notification.close();
-  event.waitUntil(self.clients.openWindow(event.notification.data.url));
+  const target = event.notification.data?.url || "/";
+  event.waitUntil(self.clients.openWindow(target));
 });

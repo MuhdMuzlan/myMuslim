@@ -83,7 +83,12 @@ export const POST = protect(async (r, id) => {
     ]);
     return json({ ok: true });
   }
-  if (!process.env.VAPID_PUBLIC_KEY) return error("Push unavailable", 503);
+  if (
+    !process.env.VAPID_PUBLIC_KEY ||
+    !process.env.VAPID_PRIVATE_KEY ||
+    !process.env.VAPID_SUBJECT
+  )
+    return error("Push unavailable", 503);
   const s = z
     .object({
       endpoint,

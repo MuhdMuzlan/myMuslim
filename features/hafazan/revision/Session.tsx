@@ -22,6 +22,7 @@ function suggestRating(
   hintCount: number,
 ): Rating | null {
   if (!snapshot || !snapshot.words.length) return null;
+  if (snapshot.matched === 0 && snapshot.mistakes === 0) return null;
   if (snapshot.mistakes > 0) return false;
   const corrected = snapshot.words.some((w) => w.status === "corrected");
   if (hintCount > 0 || corrected) return "help";

@@ -59,9 +59,22 @@ export const translationName = "Saheeh International";
 export const defaultChapterSummary: ChapterSummary = chapterCatalog[0];
 export const defaultChapter: Chapter = { ...defaultChapterSummary, verses: openingVerses };
 
+const openingMalay = [
+  "Dengan nama Allah, Yang Maha Pemurah, lagi Maha Mengasihani.",
+  "Segala puji tertentu bagi Allah, Tuhan yang memelihara dan mentadbirkan sekalian alam.",
+  "Yang Maha Pemurah, lagi Maha Mengasihani.",
+  "Yang Menguasai pemerintahan hari Pembalasan (hari Akhirat).",
+  "Engkaulah sahaja (Ya Allah) Yang Kami sembah, dan kepada Engkaulah sahaja kami memohon pertolongan.",
+  "Tunjukilah kami jalan yang lurus.",
+  "Iaitu jalan orang-orang yang Engkau telah kurniakan nikmat kepada mereka, bukan (jalan) orang-orang yang Engkau telah murkai, dan bukan pula (jalan) orang-orang yang sesat.",
+];
+
 const chapters = new Map<number, Chapter>([[defaultChapter.id, defaultChapter]]);
 const arabicChapters = new Map<number, Chapter>([[defaultChapter.id, defaultChapter]]);
-const translations = new Map<string, string[]>([["en.sahih/1", openingVerses.map(v => v.translation)]]);
+const translations = new Map<string, string[]>([
+  ["en.sahih/1", openingVerses.map((v) => v.translation)],
+  ["ms.basmeih/1", openingMalay],
+]);
 const recitations = new Map<string, Recitation>([[trackKey({chapter:1,voice:0}), openingRecitation]]);
 
 export async function listChapters(signal?: AbortSignal): Promise<ChapterSummary[]> {

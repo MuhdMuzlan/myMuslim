@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ArrowRight, Brain, Headphones, BookOpen, Mic } from "lucide-react";
+import { ArrowRight, Brain, Clock, Headphones, BookOpen, Mic } from "lucide-react";
 import { usePosition } from "./usePosition";
 import { chapterCatalog } from "@/lib/quran-data.json";
 
@@ -42,9 +42,9 @@ export function Continue() {
           <Headphones size={18} />
           Audio
         </Link>
-        <Link href="/read?voice=1">
-          <Mic size={18} />
-          Voice check
+        <Link href="/prayer-times">
+          <Clock size={18} />
+          Prayer
         </Link>
       </div>
     </article>

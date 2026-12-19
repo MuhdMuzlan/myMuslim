@@ -66,6 +66,10 @@ export function write(key: string, raw: string) {
         revision: revisions.get(key) ?? 0,
       });
       revisions.set(key, revision);
+      if (failed) {
+        failed = false;
+        window.dispatchEvent(new Event("sync-recovered"));
+      }
     })
     .catch(() => {
       failed = true;
@@ -80,13 +84,17 @@ export function busy() {
   return pending.size > 0 || failed;
 }
 export async function refresh() {
-  if (busy()) return;
+  if (pending.size > 0) return;
   const result: State = await api("account");
+  if (failed) {
+    failed = false;
+    window.dispatchEvent(new Event("sync-recovered"));
+  }
   if ((result.profile?.id ?? "") !== uid) {
     location.reload();
     return;
   }
-  if (!uid || busy()) return;
+  if (!uid || pending.size > 0) return;
   for (const row of result.records) {
     if (row.revision > (revisions.get(row.key) ?? 0)) {
       const raw = JSON.stringify(row.value);

@@ -39,6 +39,7 @@ export type ActiveAdzan = {
   area?: string;
   leadMinutes: number;
   isTest?: boolean;
+  previewKey?: string;
 };
 
 type AdzanContextValue = {
@@ -48,7 +49,7 @@ type AdzanContextValue = {
   playing: boolean;
   autoplayBlocked: boolean;
   mutedToday: boolean;
-  testPlay: (sound?: AdzanSound) => void;
+  testPlay: (sound?: AdzanSound, previewKey?: string) => void;
   resume: () => void;
   next: ReturnType<typeof nextReminder>;
   schedule: string;
@@ -232,8 +233,15 @@ export function AdzanHost({ children }: { children: ReactNode }) {
   const playActive = () => {
     if (active) void startPlayback(active);
   };
-  const testPlay = (sound: AdzanSound = settings.sound) => {
-    if (playing || active?.isTest) {
+  const testPlay = (
+    sound: AdzanSound = settings.sound,
+    previewKey = "default",
+  ) => {
+    if (
+      (playing || active?.isTest) &&
+      active?.isTest &&
+      (active.previewKey ?? "default") === previewKey
+    ) {
       stop();
       report("");
       return;
@@ -244,6 +252,7 @@ export function AdzanHost({ children }: { children: ReactNode }) {
       leadMinutes: 0,
       sound,
       isTest: true,
+      previewKey,
     });
   };
   useEffect(() => onAudioFocus("adzan", stop), [stop]);
@@ -266,6 +275,8 @@ export function AdzanHost({ children }: { children: ReactNode }) {
       (p) => p.label === url.searchParams.get("prayer"),
     );
     const time = url.searchParams.get("time");
+    const rawLead = Number(url.searchParams.get("lead"));
+    const leadMinutes = rawLead === 5 || rawLead === 10 ? rawLead : 0;
     for (const name of ["adzan", "prayer", "time", "lead"])
       url.searchParams.delete(name);
     history.replaceState(history.state, "", url);
@@ -282,7 +293,7 @@ export function AdzanHost({ children }: { children: ReactNode }) {
       prayer: slot.label,
       time,
       area: prayer.place?.area,
-      leadMinutes: 0,
+      leadMinutes,
       sound: settings.sounds[slot.key] ?? settings.sound,
     });
   }, [
@@ -304,20 +315,13 @@ export function AdzanHost({ children }: { children: ReactNode }) {
   }, [active, mutedToday, quietNow, settings.enabled, stop]);
 
   useEffect(() => {
-    if (
-      mutedToday ||
-      alerts.checking ||
-      alerts.failed ||
-      !prayer.date ||
-      !prayer.time
-    )
-      return;
+    if (mutedToday || !prayer.date || !prayer.time) return;
     const hit = matchAdzanTrigger(
       settings,
       prayer.days,
       prayer.date,
       prayer.time,
-      alerts.quiet,
+      alerts.failed || alerts.checking ? undefined : alerts.quiet,
     );
     if (!hit) return;
     let valid = true;

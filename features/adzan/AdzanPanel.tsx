@@ -192,7 +192,7 @@ export function AdzanPanel() {
           ? "Off"
           : !enabled || mutedToday || !selected.length
             ? "Paused"
-            : "Subscribed";
+            : "On";
   return (
     <article className={"box " + s.panel} aria-labelledby="adzan-heading">
       <div className={s.header}>
@@ -221,7 +221,7 @@ export function AdzanPanel() {
                 day: "numeric",
                 month: "short",
                 timeZone: "Asia/Kuala_Lumpur",
-              }).format(new Date(next.date))}{" "}
+              }).format(new Date(next.date + "T12:00:00+08:00"))}{" "}
               · {labels[next.sound]}
               {settings.leadMinutes
                 ? " · " + settings.leadMinutes + " min early"
@@ -373,9 +373,11 @@ export function AdzanPanel() {
             </label>
             <button
               aria-label={"Preview " + label}
-              onClick={() => testPlay(settings.sounds[key] ?? settings.sound)}
+              onClick={() =>
+                testPlay(settings.sounds[key] ?? settings.sound, key)
+              }
             >
-              {playing ? "Stop" : "Test"}
+              {active?.isTest && active.previewKey === key ? "Stop" : "Test"}
             </button>
           </div>
         ))}

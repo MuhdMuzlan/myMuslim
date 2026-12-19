@@ -386,10 +386,6 @@
   :global(main:has(section[aria-label="Full-page Mushaf"])) {
   padding-bottom: 0;
 }
-:global(body):has(:global(section[aria-label="Family Hafazan"])) .mini {
-  display: none;
-}
-
 :global(body):has(:global(section[aria-label="Personal Hafazan"])) .mini {
   display: none;
 }

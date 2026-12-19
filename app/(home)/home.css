@@ -1406,3 +1406,51 @@
   color: #fff;
   border-color: #0d503c;
 }
+
+@media (prefers-color-scheme: dark) {
+  .muslim {
+    --green: #62c5a6;
+    background: #0b1714;
+    color: #edf5f1;
+    color-scheme: dark;
+  }
+  .muslim small,
+  .muslim p,
+  .muslim footer {
+    color: #b4c5be;
+  }
+  .muslim header {
+    background: #0f201b;
+    border-color: #233a32;
+  }
+  .muslim header a,
+  .muslim header button {
+    color: #edf5f1;
+  }
+  .muslim .box,
+  .muslim dialog {
+    background: #10211c;
+    color: #edf5f1;
+    border-color: #243b33;
+  }
+  .muslim input,
+  .muslim select,
+  .muslim textarea {
+    background: #0b1714;
+    color: #edf5f1;
+    border-color: #2e483f;
+  }
+  .muslim button:not(.primary):not(.primary-alert):not(.adzan-chip[aria-pressed="true"]) {
+    color: #edf5f1;
+    border-color: #2e483f;
+  }
+  .muslim .prayer-strip {
+    background: rgba(98, 197, 166, 0.09);
+    border-color: rgba(98, 197, 166, 0.25);
+  }
+  .muslim .reading-actions a {
+    background: #142a23;
+    border-color: #264037;
+    color: #edf5f1;
+  }
+}

@@ -1,6 +1,7 @@
 "use client";
 import { createContext, useContext, useEffect, useState } from "react";
 import { api, busy, initialise, refresh, type State } from "./storage";
+
 const guest: State = {
   profile: null,
   configured: false,
@@ -10,73 +11,77 @@ const guest: State = {
 };
 const Context = createContext(guest);
 export const useAccount = () => useContext(Context);
+
 export function Session({ children }: { children: React.ReactNode }) {
-  const [state, set] = useState<State>();
+  const [state, set] = useState<State>(guest);
   const [problem, problemSet] = useState("");
+
   useEffect(() => {
     let active = true;
     api("account")
       .then((s: State) => {
-        if (active) {
-          initialise(s);
-          set(s);
+        if (!active) return;
+        initialise(s);
+        set(s);
+        if (s.profile) {
+          for (const row of s.records) {
+            window.dispatchEvent(
+              new CustomEvent("profile-change", {
+                detail: { key: row.key, newValue: JSON.stringify(row.value) },
+              }),
+            );
+          }
         }
       })
       .catch(() => {
-        if (active) {
-          initialise(guest);
-          set(guest);
-          problemSet(
-            "Offline or accounts unavailable. Using separate guest data.",
-          );
-        }
+        if (!active) return;
+        initialise(guest);
+        set(guest);
       });
+
     const fail = () =>
       problemSet(
-        "Could not sync changes. Keep this page open to copy your edits before reloading.",
+        "Could not sync latest change. Stay online and tap Retry sync.",
       );
+    const recovered = () => problemSet("");
     const unload = (e: BeforeUnloadEvent) => {
       if (busy()) e.preventDefault();
     };
     window.addEventListener("sync-failed", fail);
+    window.addEventListener("sync-recovered", recovered);
     window.addEventListener("beforeunload", unload);
     return () => {
       active = false;
       window.removeEventListener("sync-failed", fail);
+      window.removeEventListener("sync-recovered", recovered);
       window.removeEventListener("beforeunload", unload);
     };
   }, []);
+
   useEffect(() => {
-    if (!state?.configured) return;
+    if (!state.configured) return;
     const sync = () => {
       if (!document.hidden) refresh().catch(() => {});
     };
     const timer = setInterval(sync, 20000);
     window.addEventListener("focus", sync);
+    window.addEventListener("online", sync);
     return () => {
       clearInterval(timer);
       window.removeEventListener("focus", sync);
+      window.removeEventListener("online", sync);
     };
   }, [state]);
+
   return (
-    <Context.Provider value={state ?? guest}>
+    <Context.Provider value={state}>
       {problem && (
         <div role="alert" className="offline-banner">
-          {problem} <button onClick={() => location.reload()}>Reload</button>
+          {problem}{" "}
+          <button onClick={() => refresh().catch(() => {})}>Retry sync</button>
         </div>
       )}
-      {!state && (
-        <p role="status" style={{ textAlign: "center", padding: "3rem" }}>
-          Opening myMuslim…
-        </p>
-      )}
-      <div
-        key={state ? "ready" : "starting"}
-        inert={!state}
-        style={{ visibility: state ? "visible" : "hidden" }}
-      >
-        {children}
-      </div>
+      {children}
     </Context.Provider>
   );
 }

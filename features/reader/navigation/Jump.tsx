@@ -17,7 +17,10 @@ export function Jump({
   const [kind, setKind] = useState<Destination>("Ayah");
   const [value, setValue] = useState("");
   const [min, max] = limits(kind, position, verseCount, juz);
-  const target = destination(kind, value, position, verseCount, juz);
+  const ready = max >= min;
+  const target = ready
+    ? destination(kind, value, position, verseCount, juz)
+    : null;
   return (
     <form
       className={s.jump}
@@ -41,12 +44,13 @@ export function Jump({
       <input
         aria-label={kind + " number"}
         inputMode="numeric"
-        placeholder={min + "–" + max}
+        disabled={!ready}
+        placeholder={ready ? min + "–" + max : "Loading…"}
         value={value}
         onChange={(e) => setValue(e.target.value)}
       />
       <button disabled={!target}>Go</button>
-      {value && !target && (
+      {ready && value && !target && (
         <small role="status">
           Enter a number from {min} to {max}.
         </small>

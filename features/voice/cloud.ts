@@ -18,6 +18,14 @@ export function allowRecitationRequest(
   limit = 30,
 ): boolean {
   const cutoff = now - WINDOW_MS;
+  // Prune stale buckets periodically so long-lived servers don't accumulate keys.
+  if (buckets.size > 500) {
+    for (const [k, list] of buckets) {
+      const kept = list.filter((ts) => ts > cutoff);
+      if (kept.length) buckets.set(k, kept);
+      else buckets.delete(k);
+    }
+  }
   const recent = (buckets.get(userId) ?? []).filter((ts) => ts > cutoff);
   if (recent.length >= limit) {
     buckets.set(userId, recent);

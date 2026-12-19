@@ -223,7 +223,7 @@ export function Account() {
             </p>
             {!registrationOpen && (
               <p>
-                Registration is closed. Guests can read, practise and use Family
+                Registration is closed. Guests can read, recite live, and use
                 Hafazan on this device. Existing members can sign in below.
               </p>
             )}
