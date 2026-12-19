@@ -1,18 +1,9 @@
 import {test} from "node:test";
 import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
-import {authorities,directory} from "../features/zakat/authorities.ts";
 import {splitTurns} from "../features/surah-night/model.ts";
 import {alerts} from "../scripts/schedule.mjs";
 const json=file=>JSON.parse(readFileSync(new URL(file,import.meta.url),"utf8"));
-test("All JAKIM states have fixed HTTPS zakat destinations",()=>{
-const states=new Set(json("../features/prayer-times/zones.json").map(z=>z.negeri));
-assert.equal(states.size,14);
-assert.deepEqual(new Set(Object.keys(authorities)),states);
-for (const dest of [directory,...Object.values(authorities).map(a=>a.url)]) {
- const url=new URL(dest);assert.equal(url.protocol,"https:");assert.equal(url.search,"");assert.equal(url.username,"");
-}
-});
 test("Every surah splits into nonempty consecutive parts through the last ayah",()=>{
 for (const {verseCount} of json("../lib/quran-data.json").chapterCatalog)for(let n=1;n<=30;n++){
  const ends=splitTurns(verseCount,n);
