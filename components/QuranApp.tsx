@@ -105,7 +105,7 @@ export function QuranApp({ children }: { children: React.ReactNode }) {
     </main>
   );
 
-  if (path === "/mushaf" || path === "/") {
+  if (path === "/") {
     return (
       <AlertCenter>
         <AdzanHost>

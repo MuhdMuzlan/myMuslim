@@ -6,5 +6,7 @@ node_modules/
 *.log
 *.zip
 *.pdf
+*.mp4
+android/
 founder/
 design-system/
