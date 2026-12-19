@@ -8,6 +8,7 @@ import {
   type ReactNode,
 } from "react";
 import { AudioLibrary as Library } from "./AudioLibrary";
+import { claimAudioFocus } from "@/features/voice/audioFocus";
 const Target = createContext<(node: HTMLDivElement | null) => void>(() => {});
 export function AudioSlot() {
   const ref = useContext(Target);
@@ -25,6 +26,7 @@ export function AudioHost({ children }: { children: ReactNode }) {
       if (!(e.target instanceof HTMLAudioElement)) return;
       for (const a of document.querySelectorAll("audio"))
         if (a !== e.target && !a.paused) a.pause();
+      if (!e.target.dataset.adzan) claimAudioFocus("reciter");
     }
     document.addEventListener("play", solo, true);
     return () => document.removeEventListener("play", solo, true);
