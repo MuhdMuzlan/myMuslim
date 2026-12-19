@@ -1,6 +1,10 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {
+  retryFromGap,
+  skipCurrentWord,
+  isWordMatch,
+  alignSegment,
   normalizeArabic,
   tokenizeArabic,
   wordSimilarity,
@@ -66,7 +70,10 @@ test("dedupeOverlap removes repeated boundary tokens from chunk restarts", () =>
     ["الرحيم"],
   );
   assert.deepEqual(dedupeOverlap(["بسم"], ["الله"]), ["الله"]);
-  assert.deepEqual(tokenizeArabic("123 hello بِسْمِ ٱللَّهِ!"), ["بسم", "الله"]);
+  assert.deepEqual(tokenizeArabic("123 hello بِسْمِ ٱللَّهِ!"), [
+    "بسم",
+    "الله",
+  ]);
 });
 
 test("Arabic normalization preserves distinct words and handles split Ya Ayyuha", () => {
@@ -82,4 +89,94 @@ test("Arabic normalization preserves distinct words and handles split Ya Ayyuha"
   const s1 = applySpokenWords(s0, ["يا", "أيها", "الناس"]);
   assert.equal(s1.completed, true);
   assert.equal(s1.mistakes, 0);
+});
+
+test("near matches, missing prefixes and swapped consonants need review", () => {
+  for (const [actual, expected] of [
+    ["الظالمين", "العالمين"],
+    ["الحمد", "الصمد"],
+    ["الله", "والله"],
+    ["قال", "فقال"],
+  ]) {
+    assert.equal(isWordMatch(actual, expected), false);
+    const result = applySpokenWords(
+      createAlignment([{ position: 1, text: expected }]),
+      [actual],
+    );
+    assert.equal(result.matched, 0);
+    assert.equal(result.completed, false);
+  }
+});
+
+test("skipping all words stays uncredited and retry returns to the first gap", () => {
+  let s = createAlignment(fatihah1);
+  for (const _ of fatihah1) s = skipCurrentWord(s);
+  assert.equal(s.completed, false);
+  assert.equal(s.needsReview, true);
+  assert.equal(retryFromGap(s).cursor, 0);
+});
+
+test("missing middle word holds progression until ordered retry", () => {
+  const result = applySpokenWords(createAlignment(fatihah1), [
+    "بسم",
+    "الله",
+    "الرحيم",
+  ]);
+  assert.equal(result.completed, false);
+  assert.equal(result.needsReview, true);
+  const retry = retryFromGap(result);
+  assert.equal(retry.matched, 2);
+  assert.equal(retry.cursor, 2);
+  assert.equal(applySpokenWords(retry, ["الرحمن", "الرحيم"]).completed, true);
+});
+
+test("interim speech never earns credit or reveals a hidden word", () => {
+  const preview = applySpokenWords(
+    createAlignment(fatihah1),
+    [],
+    ["بسم", "الله", "الرحمن", "الرحيم"],
+  );
+  assert.equal(preview.matched, 0);
+  assert.equal(preview.completed, false);
+  assert.equal(preview.cursor, 0);
+  assert.equal(preview.words[0].status, "hearing");
+  assert.equal(applySpokenWords(preview, ["بسم"]).words[1].status, "active");
+});
+
+test("a true repeated word survives separate results, an echo cannot skip forward", () => {
+  const s = createAlignment(
+    ["قل", "قل", "هو", "قل"].map((text, i) => ({ text, position: i + 1 })),
+  );
+  const first = applySpokenWords(s, ["قل"]);
+  const second = applySpokenWords(first, ["قل"]);
+  assert.equal(second.cursor, 2);
+  assert.equal(applySpokenWords(second, ["قل"]).cursor, 2);
+  assert.equal(applySpokenWords(second, ["هو", "قل"]).completed, true);
+});
+
+test("out-of-order words cannot fill a gap retroactively", () => {
+  const result = applySpokenWords(createAlignment(fatihah1), [
+    "بسم",
+    "الرحمن",
+    "الله",
+    "الرحيم",
+  ]);
+  assert.equal(result.completed, false);
+  assert.equal(result.needsReview, true);
+});
+
+test("an uninterrupted transcript keeps the beginning of the following ayah", () => {
+  const { state, remaining } = alignSegment(
+    createAlignment(fatihah1),
+    tokenizeArabic("بسم الله الرحمن الرحيم الحمد لله"),
+  );
+  assert.equal(state.completed, true);
+  assert.deepEqual(remaining, ["الحمد", "لله"]);
+});
+test("a compound word can straddle finalized speech events", () => {
+  const s = createAlignment([{ position: 1, text: "يَـٰٓأَيُّهَا" }]);
+  assert.equal(
+    applySpokenWords(applySpokenWords(s, ["يا"]), ["أيها"]).completed,
+    true,
+  );
 });

@@ -364,7 +364,7 @@
 }
 
 :global(body):has(:global([data-quiet="true"])) .mini {
-  bottom: env(safe-area-inset-bottom);
+  bottom: calc(84px + env(safe-area-inset-bottom));
   width: fit-content;
   left: auto;
   right: 8px;

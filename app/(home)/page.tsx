@@ -113,17 +113,26 @@ export default function Home() {
             <button
               type="button"
               className="adzan-chip"
-              aria-pressed={adzan.settings.enabled}
+              aria-pressed={adzan.settings.enabled && !adzan.mutedToday}
               onClick={() =>
-                adzan.save({
-                  ...adzan.settings,
-                  enabled: !adzan.settings.enabled,
-                })
+                adzan.mutedToday && adzan.settings.enabled
+                  ? adzan.resume()
+                  : adzan.save({
+                      ...adzan.settings,
+                      enabled: !adzan.settings.enabled,
+                    })
               }
             >
               {adzan.settings.enabled ? (
                 <>
-                  <Bell size={14} aria-hidden="true" /> Adzan on
+                  <Bell size={14} aria-hidden="true" />{" "}
+                  {adzan.mutedToday
+                    ? "Resume Adzan"
+                    : adzan.quietNow
+                      ? "Quiet hours"
+                      : !adzan.next
+                        ? "Adzan · Check setup"
+                        : "Adzan on"}
                 </>
               ) : (
                 <>

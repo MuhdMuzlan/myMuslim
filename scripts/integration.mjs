@@ -150,6 +150,14 @@ try {
     value: true,
   });
   const settings = {
+    "myMuslim:adzanMutedDay": "2026-12-19",
+    "myMuslim:adzan": {
+      enabled: true,
+      prayers: { subuh:true, zohor:true, asar:false, maghrib:true, isyak:true },
+      sound:"madinah", sounds:{ subuh:"chime", isyak:"silent" },
+      volume:0.6, gradual:true, leadMinutes:5,
+      quiet:{ start:"22:00", end:"06:00" },
+    },
     "myMuslim:quranGoals": {
       read: 7,
       recall: 3,
@@ -177,6 +185,7 @@ try {
     },
     400,
   );
+  await c.send("account", {key:"myMuslim:adzan",revision:1,value:{...settings["myMuslim:adzan"],quiet:{start:"22:00",end:"22:00"}}},400);
   const synced = (await c.send("account")).records;
   for (const [key, value] of Object.entries(settings))
     assert.deepEqual(synced.find((row) => row.key === key).value, value);
@@ -459,26 +468,9 @@ try {
     { action: "status", endpoint: "https://example.com/invalid" },
     400,
   );
-  await a.send("events", { action: "list" }, 403);
-  await stop();
-  await start({ EDITOR_IDS: a.id, REVIEWER_IDS: a.id + "," + b.id });
-  const details = {
-    mosque: "Review test",
-    speaker: "",
-    title: "Local only",
-    start: "2099-01-01T12:15",
-    donation: "https://example.com/",
-  };
-  await a.send("events", { action: "propose", details });
-  const item = (await a.send("events", { action: "list" }))[0];
-  const approve = { action: "approved", id: item.id };
-  await a.send("events", approve, 403);
-  await b.send("events", approve);
-  assert.ok((await c.send("events")).events.some((e) => e.id === item.id));
-  await b.send("events", { action: "cancelled", id: item.id });
-  assert.ok((await c.send("events")).cancelled.includes(item.id));
-  assert.ok(!(await c.send("events")).events.some((e) => e.id === item.id));
-  console.log("PASS committee access, independent approval and withdrawal");
+  // The Quran-focused build retired the committee events API.
+  assert.equal((await fetch(origin + "/api/events")).status, 404);
+  console.log("PASS retired committee API is unavailable");
   await a.send("auth/sign-out", {});
   assert.equal((await a.send("account")).profile, null);
   await a.send("auth/sign-in/email", { email: a.email, password: a.password });

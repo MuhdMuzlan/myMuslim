@@ -351,10 +351,10 @@ export function PrayerBanner({ p }: { p: Schedule }) {
               : alerts.failed
                 ? "Prayer alerts · Unable to check"
                 : enabled
-                  ? "Prayer alerts on · " + p.zone
+                  ? "Push subscribed · " + p.zone
                   : alertProfile
-                    ? "Prayer alerts off"
-                    : "Prayer alerts · Members"}
+                    ? "Background alerts off"
+                    : "Background alerts · Sign in"}
             {enabled && n && alerts.quiet(n.at) && (
               <small>{n.name} muted during quiet hours</small>
             )}

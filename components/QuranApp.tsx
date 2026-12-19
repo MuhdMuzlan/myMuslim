@@ -135,7 +135,7 @@ export function QuranApp({ children }: { children: React.ReactNode }) {
               <WifiOff size={17} /> Offline · Some content needs a connection
             </div>
           )}
-          {!prayer && (
+          {!prayer && path !== "/read" && (
             <Suspense>
               <QuranTabs path={path} />
             </Suspense>

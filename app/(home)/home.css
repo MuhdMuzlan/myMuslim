@@ -1332,7 +1332,8 @@
 .muslim .family-hafazan-link small {display:block;color:#dcf1e9;font-size:13px;margin-top:5px}
 .muslim .family-hafazan-link svg {flex:none;color:#f5ce86}
 
-.voice-cta {
+.muslim .heading a.voice-cta, .muslim a.voice-cta {
+  min-height: 44px;
   display: inline-flex;
   align-items: center;
   gap: 7px;

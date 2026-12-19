@@ -657,19 +657,11 @@
   font-weight: 750;
 }
 .tools button[aria-expanded="true"],
-.modes button[aria-pressed="true"],
+.tools button[aria-pressed="true"],
 .rail button[aria-current] {
   background: var(--primary-soft);
   color: var(--primary-strong);
 }
-.modes {
-  display: flex;
-  gap: 2px;
-  padding: 3px;
-  border-top: 1px solid var(--border);
-}
-.modes button,
-.modes a,
 .rail button,
 .apply,
 .number {
@@ -687,13 +679,6 @@
   color: var(--text-soft);
   border-radius: 11px;
   text-decoration: none;
-}
-.modes > * {
-  flex: 1;
-  padding: 0 3px;
-}
-.modes a {
-  color: var(--primary);
 }
 .workspace {
   display: flex;
@@ -737,8 +722,7 @@
   width: 24px;
   text-align: center;
 }
-.rail button:hover,
-.modes > *:hover {
+.rail button:hover {
   background: var(--background);
 }
 .panel {
@@ -818,9 +802,6 @@
 .surahArabic {
   font-size: 34px;
 }
-.reader .verse {
-  scroll-margin-top: 124px;
-}
 .flow {
   background: var(--surface);
   border: 1px solid var(--border);
@@ -861,21 +842,6 @@
   max-width: 88px;
 }
 @media (min-width: 1050px) {
-  .sticky {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-  }
-  .reader .toolbar {
-    flex: 1;
-  }
-  .modes {
-    border: 0;
-    flex: 0 0 400px;
-  }
-  .reader .verse {
-    scroll-margin-top: 76px;
-  }
   .panel,
   .rail {
     top: 72px;
@@ -912,23 +878,14 @@
   }
 }
 @media (max-width: 430px) {
-  .modes button,
-  .modes a {
-    font-size: 12px;
-    gap: 2px;
-  }
-  .reader .tools button:first-child,
-  .modes svg {
-    display: none;
-  }
   .reader .surahControl {
     justify-content: space-between;
   }
 }
 .reader[data-quiet="true"] .sideToggle,
 .reader[data-quiet="true"] .surahHeading,
-.reader[data-quiet="true"] .verse:not(:focus-within) .ayahActions,
-.reader[data-quiet="true"] .verse:not(:focus-within) .actions[dir] {
+.reader[data-quiet="true"] .verse .ayahActions,
+.reader[data-quiet="true"] .verse .actions[dir] {
   display: none;
 }
 .reader[data-quiet="true"] .verses .verse {
@@ -1001,4 +958,272 @@
 }
 .reader .toolbar button[aria-expanded="true"] {
   color: var(--primary-strong);
+}
+
+.reader .verse {
+  scroll-margin-top: var(--reader-top, 76px);
+}
+.reader .rail,
+.reader .panel[open]:not(:modal) {
+  top: var(--reader-top);
+  max-height: calc(100dvh - var(--reader-top) - 16px);
+}
+.sticky > [role="region"] {
+  margin: 0;
+  border: 0;
+  border-top: 1px solid var(--border);
+  border-radius: 0 0 14px 14px;
+}
+.reader .tools {
+  flex-shrink: 0;
+  gap: 0;
+}
+.reader .surahControl {
+  gap: 5px;
+  padding: 4px 8px;
+}
+.reader .surahControl strong {
+  font-size: 16px;
+  letter-spacing: -0.3px;
+}
+.reader .surahControl small {
+  display: block;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-size: 11px;
+}
+.surahControl small .wide {
+  display: inline;
+}
+.modePicker {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  justify-content: center;
+  min-height: 44px;
+  min-width: 44px;
+  padding: 0 13px;
+  background: var(--primary-soft);
+  color: var(--primary-strong);
+  border: 0;
+  border-radius: 12px;
+  font-size: 13px;
+  cursor: pointer;
+}
+.choices {
+  display: grid;
+  gap: 4px;
+  padding: 12px;
+}
+.choices :is(button, a) {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  text-align: left;
+  gap: 10px;
+  padding: 12px 14px;
+  min-height: 48px;
+  font: inherit;
+  font-weight: 650;
+  cursor: pointer;
+  background: transparent;
+  color: var(--text);
+  border: 0;
+  border-radius: 12px;
+  text-decoration: none;
+}
+.choices svg {
+  flex-shrink: 0;
+}
+.choices :is(button, a):hover,
+.choices [aria-pressed="true"] {
+  background: var(--primary-soft);
+  color: var(--primary-strong);
+}
+.choices small {
+  display: block;
+  font-size: 13px;
+  font-weight: 450;
+  margin-top: 3px;
+  line-height: 1.55;
+  color: var(--text-soft);
+}
+.choices hr {
+  width: 100%;
+  border: 0;
+  border-top: 1px solid var(--border);
+}
+.reader[data-quiet="true"] {
+  min-height: 100dvh;
+  background: var(--surface);
+  isolation: isolate;
+  padding-bottom: calc(104px + env(safe-area-inset-bottom));
+}
+/* A clipped ancestor also clips the fixed dock near the end of a short surah. */
+.reader[data-quiet="true"]::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background: var(--surface);
+}
+:global(.inner-shell) main:has(.reader[data-quiet="true"]) {
+  padding-bottom: 0;
+}
+.reader[data-quiet="true"] .column {
+  max-width: 820px;
+}
+.reader[data-quiet="true"] .sticky {
+  max-width: 900px;
+}
+.reader[data-quiet="true"] .flow {
+  border: 0;
+  padding: 8px;
+}
+.reader[data-quiet="true"] .verses .verse {
+  padding-inline: clamp(8px, 3vw, 24px);
+  gap: 4px;
+}
+.reader[data-quiet="true"] .number {
+  border: 1px solid var(--border);
+  min-width: 44px;
+  border-radius: 50%;
+}
+.reader[data-quiet="true"] .number[aria-pressed="true"] {
+  background: var(--primary);
+  color: var(--surface);
+}
+.dock {
+  position: fixed;
+  bottom: calc(10px + env(safe-area-inset-bottom));
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 8;
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  width: min(440px, calc(100% - 20px));
+  padding: 5px;
+  background: var(--surface);
+  border-radius: 21px;
+  border: 1px solid var(--border);
+  box-shadow: 0 6px 34px #0c302129;
+}
+.dock button {
+  min-height: 54px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-direction: column;
+  gap: 4px;
+  border: 0;
+  background: transparent;
+  color: var(--text);
+  border-radius: 16px;
+  cursor: pointer;
+  font-size: 11px;
+  font-weight: 650;
+  padding: 0;
+}
+.dock button:hover,
+.dock button[aria-pressed="true"] {
+  background: var(--primary-soft);
+  color: var(--primary-strong);
+}
+.dock button:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+.reader[data-hidden="true"] :is(.sticky, .dock),
+.reader[data-hidden="true"] section > .actions {
+  visibility: hidden;
+  pointer-events: none;
+}
+.reader[data-hidden="true"] .verse {
+  scroll-margin-top: 12px;
+}
+.reader[data-quiet="true"] .attribution {
+  display: none;
+}
+@media (max-width: 680px) {
+  .reader .tools .wide,
+  .reader .surahControl .wide,
+  .reader .tools button:first-child {
+    display: none;
+  }
+  .reader .modePicker {
+    flex-direction: column;
+    gap: 1px;
+  }
+  .reader .modePicker::after {
+    content: "Modes";
+    font-size: 10px;
+    line-height: 1.1;
+  }
+  .reader .tools button {
+    width: 44px;
+    height: 44px;
+    padding: 0;
+    min-width: 44px;
+  }
+  .reader .surahControl {
+    padding-inline: 5px;
+    gap: 2px;
+  }
+  .reader .surahControl strong {
+    font-size: 14px;
+  }
+  .reader .surahControl small {
+    font-size: 10px;
+  }
+  .reader .searchField input {
+    font-size: 16px;
+  }
+  .reader .surahHeading {
+    margin-bottom: 8px;
+  }
+  .reader .toolbar {
+    padding: 4px;
+  }
+  .reader[data-quiet="true"] .verses .verse {
+    padding-block: 12px;
+  }
+}
+@media (max-width: 360px) {
+  .reader .surahControl svg {
+    width: 12px;
+  }
+}
+@media (max-height: 510px) {
+  .reader[data-quiet="true"] .sticky {
+    position: sticky;
+  }
+  .reader .verse {
+    scroll-margin-top: 8px;
+  }
+}
+
+.reader[data-hidden="true"] .number,
+.reader[data-hidden="true"] .number[aria-pressed="true"] {
+  border-color: transparent;
+  background: transparent;
+  color: var(--text-soft);
+}
+.reader[data-quiet="true"] .verses .verse {
+  scroll-margin-bottom: 98px;
+}
+.reader[data-quiet="true"] .flow .number {
+  scroll-margin-bottom: 98px;
+}
+@media (max-height: 510px) {
+  .reader[data-quiet="true"] .sticky:has([role="region"]) {
+    position: static;
+  }
+  .reader[data-quiet="true"]
+    .sticky:not(:has([role="region"]))
+    ~ .workspace
+    .verse {
+    scroll-margin-top: 64px;
+  }
 }

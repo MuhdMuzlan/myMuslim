@@ -77,7 +77,7 @@ async function tick() {
   const now = new Date();
   await advanceWeekly(db);
   const { rows } = await db.query(
-    "select s.*,coalesce((select jsonb_object_agg(substr(p.key,10),p.value) from personal p where p.uid=s.uid and p.key in ('myMuslim:location','myMuslim:adzan')),'{}'::jsonb) as record from subscriptions s",
+    "select s.*,coalesce((select jsonb_object_agg(substr(p.key,10),p.value) from personal p where p.uid=s.uid and p.key in ('myMuslim:location','myMuslim:adzan','myMuslim:adzanMutedDay')),'{}'::jsonb) as record from subscriptions s",
   );
   if (rows.some((s) => s.family)) {
     const due =

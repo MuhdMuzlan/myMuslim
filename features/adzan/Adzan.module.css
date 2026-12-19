@@ -235,3 +235,161 @@
   color: inherit;
   border: 1px solid rgba(128, 128, 128, 0.4);
 }
+
+.panel {
+  min-width: 0;
+}
+.panel :is(button, select, input[type="time"]),
+.banner button {
+  min-height: 44px;
+}
+.banner .closeBtn {
+  min-width: 44px;
+  justify-content: center;
+}
+.panel .testBtn,
+.panel .toggle[aria-pressed="true"] {
+  background: #0d503c;
+  color: white;
+}
+.panel .pushBtn {
+  color: #125341;
+  background: #edf5ef;
+}
+.panel .field {
+  min-width: 0;
+  flex: 1;
+}
+.panel .field :is(input, select) {
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  font-size: 16px;
+  border: 1px solid #ccd9d1;
+  border-radius: 11px;
+  padding: 6px 8px;
+  background: white;
+  color: #17372c;
+}
+.panel .grid {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 165px), 1fr));
+}
+.summary {
+  display: grid;
+  gap: 4px;
+  background: #edf5ef;
+  color: #184b3a;
+  padding: 15px 16px;
+  border-radius: 16px;
+}
+.summary strong {
+  font-family: "Lora Variable", Georgia, serif;
+  font-size: 1.45rem;
+  font-weight: 600;
+}
+.summary small,
+.pair small {
+  display: block;
+  font-size: 13px;
+  color: #486759;
+}
+.summary .pair:first-of-type {
+  margin-top: 8px;
+  border-top: 1px solid #c9ddd1;
+  padding-top: 10px;
+}
+.pair,
+.gradual,
+.detail summary {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 14px;
+}
+.pair {
+  justify-content: space-between;
+  flex-wrap: wrap;
+}
+.pair b {
+  font-size: 13px;
+}
+.detail {
+  border-top: 1px solid #d7e2db;
+}
+.detail summary {
+  min-height: 48px;
+  cursor: pointer;
+  font-weight: 650;
+  list-style: none;
+}
+.detail summary::-webkit-details-marker {
+  display: none;
+}
+.detail summary span {
+  margin-left: auto;
+  color: #4b625a;
+  font-size: 12px;
+}
+.detail summary:after {
+  content: "+";
+  margin-left: auto;
+  color: #14664c;
+  font-size: 20px;
+}
+.detail summary:has(span):after {
+  margin-left: 2px;
+}
+.detail[open] summary:after {
+  content: "−";
+}
+.detail > *:not(summary) {
+  margin: 8px 0;
+}
+.detail .pair:has(select) {
+  align-items: end;
+}
+.panel .gradual {
+  cursor: pointer;
+  font-size: 13px;
+}
+.gradual input[type="checkbox"] {
+  width: 20px;
+  min-height: 20px;
+  accent-color: #0d503c;
+}
+.panel .pills button {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  flex: 1 0 auto;
+  white-space: nowrap;
+  overflow-wrap: normal;
+}
+.panel button:disabled {
+  opacity: 0.55;
+}
+.panel .actions button {
+  flex: 1 1 auto;
+}
+@media (max-width: 460px) {
+  .banner {
+    padding: 8px 12px;
+  }
+  .bannerInner {
+    gap: 6px;
+  }
+  .bannerActions {
+    gap: 4px;
+  }
+  .bannerActions button {
+    font-size: 12px;
+    padding: 6px 9px;
+  }
+  .panel .summary {
+    padding: 12px;
+  }
+  .panel .summary .pair {
+    font-size: 13px;
+    gap: 4px;
+  }
+}

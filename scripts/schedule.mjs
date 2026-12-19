@@ -29,6 +29,10 @@ export function alerts(settings, record, days, now) {
   if (muted(clock)) return [];
 
   const adzan = record?.adzan;
+  const q = adzan?.quiet;
+  const adzanQuiet = (t) =>
+    q &&
+    (q.start < q.end ? t >= q.start && t < q.end : t >= q.start || t < q.end);
   const adzanEnabled = adzan ? adzan.enabled !== false : true;
   const lead =
     adzan?.leadMinutes === 5 || adzan?.leadMinutes === 10
@@ -51,14 +55,21 @@ export function alerts(settings, record, days, now) {
           ]);
       }
 
-    if (settings.prayers && adzanEnabled) {
+    if (
+      settings.prayers &&
+      adzanEnabled &&
+      record?.adzanMutedDay !== date &&
+      !adzanQuiet(clock) &&
+      !adzanQuiet(time)
+    ) {
       const day = days.find((d) => d.date === date);
       if (day) {
         for (const slot of PRAYER_SLOTS) {
           if (adzan?.prayers && adzan.prayers[slot.key] === false) continue;
           const prayerTime = day.times?.[slot.index];
           if (!prayerTime) continue;
-          const trigger = lead > 0 ? subtractMinutes(prayerTime, lead) : prayerTime;
+          const trigger =
+            lead > 0 ? subtractMinutes(prayerTime, lead) : prayerTime;
           if (trigger === time) {
             alerts.set("prayer-" + date + "-" + slot.index + "-" + lead, [
               "prayer",

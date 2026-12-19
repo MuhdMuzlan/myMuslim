@@ -17,6 +17,7 @@ export function VoiceBar({
   onStop,
   onReset,
   onSkip,
+  onRetry,
   hiddenMode = false,
 }: {
   label: string;
@@ -29,12 +30,20 @@ export function VoiceBar({
   onStart: () => void;
   onStop: () => void;
   onReset: () => void;
+  onRetry: () => void;
   onSkip: () => void;
   hiddenMode?: boolean;
 }) {
   const listening = status === "listening";
   const total = state.words.length;
+  const starting = status === "starting";
+  const gaps = state.words.filter(
+    (w) => w.status === "skipped" || w.status === "mistake",
+  );
+  const retry = gaps[0];
+  const preview = state.words.some((w) => w.status === "hearing");
 
+  if (!total) return null;
   return (
     <div className={s.bar} role="region" aria-label="Live voice tracking">
       <div className={s.top}>
@@ -44,11 +53,24 @@ export function VoiceBar({
             aria-hidden="true"
           />
           <strong>
-            {listening ? "Listening" : "Live recitation"} · {label}
+            {starting
+              ? "Starting mic…"
+              : listening
+                ? "Listening"
+                : state.needsReview
+                  ? "Review"
+                  : state.completed
+                    ? "Matched"
+                    : "Recite"}{" "}
+            · {label}
           </strong>
           <span className={s.stats}>
-            {state.matched}/{total} words
-            {state.mistakes > 0 ? ` · ${state.mistakes} mistake${state.mistakes > 1 ? "s" : ""}` : ""}
+            {state.matched}/{total} matched
+            {preview
+              ? " · hearing…"
+              : gaps.length > 0
+                ? " · " + gaps.length + " to check"
+                : ""}
           </span>
         </div>
 
@@ -72,19 +94,28 @@ export function VoiceBar({
             </div>
           )}
 
-          {listening ? (
+          {starting || listening ? (
             <button type="button" className={s.stopBtn} onClick={onStop}>
               <Square size={14} aria-hidden="true" />
-              Stop
+              {starting ? "Cancel" : "Stop"}
             </button>
           ) : (
-            <button type="button" className={s.startBtn} onClick={onStart}>
-              <Mic size={15} aria-hidden="true" />
-              {state.matched > 0 ? "Resume mic" : "Start mic"}
-            </button>
+            !state.needsReview &&
+            !state.completed &&
+            total > 0 && (
+              <button type="button" className={s.startBtn} onClick={onStart}>
+                <Mic size={15} aria-hidden="true" />
+                {state.matched > 0 ? "Resume mic" : "Start mic"}
+              </button>
+            )
           )}
 
-          {!state.completed && total > 0 && (
+          {retry && (state.needsReview || retry.status === "skipped") && (
+            <button type="button" className={s.startBtn} onClick={onRetry}>
+              Retry from word {retry.position}
+            </button>
+          )}
+          {!starting && !state.completed && !state.needsReview && total > 0 && (
             <button
               type="button"
               className={s.utilBtn}
@@ -108,24 +139,48 @@ export function VoiceBar({
         </div>
       </div>
 
-      {state.lastMistake && (
-        <p className={s.mistakeNote} role="status" aria-live="polite">
-          Check word {state.lastMistake.position}
-          {!hiddenMode && (
-            <>
-              {" · expected "}
-              <span lang="ar" dir="rtl">
-                {state.lastMistake.expected}
-              </span>
-            </>
-          )}
-          {" · heard "}
-          <span lang="ar" dir="rtl">
-            {state.lastMistake.spoken}
-          </span>
+      {state.needsReview ? (
+        <p className={s.notice} role="status">
+          {hiddenMode ? "Recall incomplete." : "Reading progress unchanged."}{" "}
+          Check {gaps.length === 1 ? "word" : "words"}{" "}
+          {gaps
+            .slice(0, 5)
+            .map((w) => w.position)
+            .join(", ")}
+          {gaps.length > 5 ? "…" : ""}.
         </p>
+      ) : (
+        state.lastMistake && (
+          <p className={s.mistakeNote} role="status" aria-live="polite">
+            Try word {state.lastMistake.position} again
+            {!hiddenMode && (
+              <>
+                {" · expected "}
+                <span lang="ar" dir="rtl">
+                  {state.lastMistake.expected}
+                </span>
+              </>
+            )}
+            {" · detected "}
+            <span lang="ar" dir="rtl">
+              {state.lastMistake.spoken}
+            </span>
+          </p>
+        )
       )}
 
+      {!listening &&
+        !starting &&
+        !state.needsReview &&
+        !state.completed &&
+        !notice && (
+          <small className={s.help}>
+            {mode === "cloud"
+              ? "Signed-in cloud mode sends audio clips for transcription."
+              : "Your browser may send speech to its recognition service."}{" "}
+            Word matching only. Tajwid is not assessed.
+          </small>
+        )}
       {notice && (
         <p className={s.notice} role="alert">
           {notice}

@@ -1,4 +1,4 @@
-const CACHE = "myMuslim-v23";
+const CACHE = "myMuslim-v26";
 const SHELL = [
   "/",
   "/read",
@@ -109,9 +109,9 @@ self.addEventListener("push", (event) => {
   const { kind, tag, prayer, time, lead } = event.data?.json() || {};
   const prayerBody = prayer
     ? lead > 0
-      ? `${prayer} in ${lead} min (${time}) — tap to open Adzan.`
-      : `Waktu ${prayer}${time ? " (" + time + ")" : ""} — tap to open Adzan.`
-    : "It’s time for prayer — tap to open Adzan.";
+      ? `${prayer} at ${time} · Prayer reminder`
+      : `Waktu ${prayer}${time ? " (" + time + ")" : ""} — tap for prayer times.`
+    : "It’s time for prayer — tap for prayer times.";
   const body =
     kind === "test"
       ? "Your test notification arrived."

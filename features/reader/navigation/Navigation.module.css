@@ -1,0 +1,32 @@
+.jump {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: 8px;
+  margin-bottom: 16px;
+}
+.jump :is(input, select, button) {
+  min-height: 46px;
+  min-width: 0;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--background);
+  color: var(--text);
+  font: inherit;
+  font-size: 16px;
+  padding: 0 12px;
+}
+.jump button {
+  background: var(--primary);
+  color: var(--surface);
+  font-weight: 700;
+  min-width: 58px;
+  cursor: pointer;
+}
+.jump button:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+.jump small {
+  grid-column: 1/-1;
+  color: var(--text-soft);
+}

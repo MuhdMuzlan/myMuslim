@@ -76,6 +76,21 @@ const schemas: Record<string, z.ZodType> = {
     .object({ zone: z.string(), area: z.string() })
     .refine((v) => places.some((x) => x.zone === v.zone && x.area === v.area)),
   "myMuslim:adzan": z.object({
+    gradual: z.boolean().optional(),
+    sounds: z
+      .partialRecord(
+        z.enum(["subuh", "zohor", "asar", "maghrib", "isyak"]),
+        z.enum(["makkah", "madinah", "chime", "silent"]),
+      )
+      .optional(),
+    quiet: z
+      .object({
+        start: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/),
+        end: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/),
+      })
+      .refine((q) => q.start !== q.end)
+      .nullable()
+      .optional(),
     enabled: z.boolean(),
     prayers: z.object({
       subuh: z.boolean(),
@@ -85,7 +100,7 @@ const schemas: Record<string, z.ZodType> = {
       isyak: z.boolean(),
     }),
     leadMinutes: z.union([z.literal(0), z.literal(5), z.literal(10)]),
-    sound: z.enum(["makkah", "madinah", "chime"]),
+    sound: z.enum(["makkah", "madinah", "chime", "silent"]),
     volume: z.number().min(0.2).max(1),
   }),
   "myMuslim:adzanMutedDay": z.string().max(10),
@@ -188,7 +203,10 @@ export async function GET(request: Request) {
       registrationOpen,
       profile,
       records,
-      publicKey: process.env.VAPID_PUBLIC_KEY || null,
+      publicKey:
+        process.env.VAPID_PRIVATE_KEY && process.env.VAPID_SUBJECT
+          ? process.env.VAPID_PUBLIC_KEY || null
+          : null,
     });
   } catch {
     return error("Account service unavailable", 503);

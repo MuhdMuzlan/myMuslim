@@ -1,4 +1,8 @@
 "use client";
+import { Jump } from "./navigation/Jump";
+import { adjacent, juzOf } from "./navigation/passage";
+import { pageOf } from "../mushaf/pages";
+import { claimAudioFocus } from "../voice/audioFocus";
 import { Vocabulary } from "./vocabulary/Vocabulary";
 import ranges from "../family-circle/ranges.json";
 import Link from "next/link";
@@ -10,6 +14,13 @@ import { mark } from "../goals/model";
 import { read, write } from "@/features/account/storage";
 
 import {
+  Headphones,
+  Brain,
+  Check,
+  ChevronLeft,
+  Play,
+  Pause,
+  Layers,
   Maximize,
   Minimize,
   PanelLeft,
@@ -145,6 +156,7 @@ export function ReaderView({
       setPlaying("");
       return;
     }
+    claimAudioFocus("reciter");
     const timing =
       local && local.url === recording?.url
         ? local.data.timings.find((t) => t.verse === verse)
@@ -178,6 +190,16 @@ export function ReaderView({
   ]);
   const { marks: bookmarks, change, error: bookmarkError } = useRibbons();
   const [quiet, focus] = useState(false);
+  const [hidden, hide] = useState(false);
+  const header = useRef<HTMLDivElement>(null);
+  const [barHeight, measure] = useState(64);
+  useEffect(() => {
+    const node = header.current;
+    if (!node) return;
+    const observer = new ResizeObserver(() => measure(node.offsetHeight + 12));
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, []);
   const [settings, options] = useState(false);
   const prefs = useRef<HTMLDialogElement>(null);
   useEffect(() => {
@@ -203,12 +225,13 @@ export function ReaderView({
     function escape(e: KeyboardEvent) {
       if (e.key === "Escape" && !document.querySelector("dialog:modal")) {
         if (settings) options(false);
+        else if (hidden) hide(false);
         else focus(false);
       }
     }
     window.addEventListener("keydown", escape);
     return () => window.removeEventListener("keydown", escape);
-  }, [settings]);
+  }, [settings, hidden]);
   const [fontSize, setFontSize] = useState(36);
   const [chapterError, setChapterError] = useState<number | null>(null);
   const [catalogStatus, setCatalogStatus] = useState<
@@ -216,9 +239,9 @@ export function ReaderView({
   >("loading");
   const [chapterRetry, setChapterRetry] = useState(0);
   const [catalogRetry, setCatalogRetry] = useState(0);
-  const [picker, setPicker] = useState<"search" | "bookmarks" | "ayah" | null>(
-    null,
-  );
+  const [picker, setPicker] = useState<
+    "search" | "bookmarks" | "ayah" | "modes" | null
+  >(null);
   const [query, setQuery] = useState("");
   const [pendingScroll, setPendingScroll] = useState<ReadingPosition | null>(
     (range ? !samePosition(selection, range.first) : selection.verse > 1)
@@ -239,25 +262,22 @@ export function ReaderView({
   const live = useLiveRecitation({
     words: activeVerseWords,
     ayahKey: selection.chapter + ":" + selection.verse,
-    onComplete: ({ mistakes }) => {
+    onComplete: ({ matched, total }) => {
       const id = selection.chapter + ":" + selection.verse;
       update((j) => mark(j, "read", [id], false));
+      notify(`Ayah ${id} · ${matched}/${total} words matched.`);
       const nextVerse = currentChapter?.verses[selection.verse];
       if (nextVerse) {
         const nextPos = { chapter: selection.chapter, verse: nextVerse.number };
         if (inside(nextPos)) {
           onPositionChange(nextPos);
           setPendingScroll(nextPos);
+          return nextPos.chapter + ":" + nextPos.verse;
         }
       }
-      notify(
-        mistakes > 0
-          ? `Ayah ${id} recited (${mistakes} mistake${mistakes > 1 ? "s" : ""}).`
-          : `Ayah ${id} recited clearly.`,
-      );
     },
   });
-  const liveActive = liveOpen || live.status === "listening";
+  const liveActive = liveOpen;
 
   useEffect(() => {
     function syncSize() {
@@ -320,6 +340,10 @@ export function ReaderView({
     )
       return;
     const frame = requestAnimationFrame(() => {
+      if (header.current && header.current.offsetHeight + 12 !== barHeight) {
+        measure(header.current.offsetHeight + 12);
+        return;
+      }
       const ayah = document.getElementById(
         ayahId(pendingScroll.chapter, pendingScroll.verse),
       );
@@ -331,6 +355,7 @@ export function ReaderView({
     return () => cancelAnimationFrame(frame);
   }, [
     currentChapter,
+    barHeight,
     pendingScroll,
     study.translation.pending,
     study.words.pending,
@@ -340,10 +365,15 @@ export function ReaderView({
     if (!picker) return;
     const dialog = dialogRef.current;
     if (dialog && !dialog.open) dialog.showModal();
-    if (picker === "search") searchRef.current?.focus();
+    if (picker === "search" && matchMedia("(min-width: 900px)").matches)
+      searchRef.current?.focus();
   }, [picker]);
 
-  function openPicker(view: "search" | "bookmarks" | "ayah") {
+  function openPicker(view: "search" | "bookmarks" | "ayah" | "modes") {
+    hide(false);
+    live.stop();
+    options(false);
+    if (dialogRef.current) dialogRef.current.scrollTop = 0;
     setQuery("");
     setPicker(view);
   }
@@ -395,10 +425,7 @@ export function ReaderView({
         <Link
           prefetch={false}
           href={
-            "/hafazan?chapter=" +
-            position.chapter +
-            "&verse=" +
-            position.verse
+            "/hafazan?chapter=" + position.chapter + "&verse=" + position.verse
           }
         >
           Hafazan
@@ -422,6 +449,58 @@ export function ReaderView({
         </button>
       </div>
     );
+  }
+  const before = adjacent(selection, -1, catalog, juz);
+  const after = adjacent(selection, 1, catalog, juz);
+  const selectedId = selection.chapter + ":" + selection.verse;
+  const currentPage = pageOf(selection.chapter, selection.verse);
+  const currentJuz = juzOf(selection);
+  const modes = ["Study", "Verse by verse", "Continuous"];
+  const modeIndex = flow ? 2 : view.focus ? 1 : 0;
+  const concealed = quiet && hidden && !liveOpen && !settings && !picker;
+  function toggleVoice() {
+    hide(false);
+    if (liveOpen) live.stop();
+    else jumpTo(selection);
+    setLiveOpen(!liveOpen);
+  }
+  function immersive() {
+    options(false);
+    hide(false);
+    focus(!quiet);
+    // Preserve the visible passage if the reader scrolled beyond their pin.
+    let anchor = selection;
+    if (!view.focus && !liveActive && currentChapter) {
+      const selected = document
+        .getElementById(ayahId(selection.chapter, selection.verse))
+        ?.getBoundingClientRect();
+      if (
+        selected &&
+        (selected.bottom < barHeight || selected.top > window.innerHeight - 85)
+      ) {
+        const column = header.current?.parentElement
+          ?.querySelector("section[aria-labelledby=reader-surah-heading]")
+          ?.getBoundingClientRect();
+        if (column) {
+          const x = column.left + column.width / 2;
+          for (const y of [0.35, 0.5, 0.65]) {
+            const verse = Number(
+              document
+                .elementFromPoint(x, window.innerHeight * y)
+                ?.closest("article")
+                ?.getAttribute("data-verse"),
+            );
+            if (verse) {
+              anchor = { chapter: selection.chapter, verse };
+              onPositionChange(anchor);
+              break;
+            }
+          }
+        }
+      }
+    }
+    setPendingScroll(anchor);
+    if (!quiet) notify("Tap the text to hide or show controls.");
   }
   const activeBookmark = bookmarks.some((m) => samePosition(m, selection));
   const search = normalizeSearch(query);
@@ -466,17 +545,64 @@ export function ReaderView({
       className={`page reader-page ${styles.reader}`}
       data-theme={view.theme ?? "paper"}
       data-quiet={quiet}
+      data-hidden={concealed}
+      onClick={(event) => {
+        if (
+          !quiet ||
+          liveActive ||
+          settings ||
+          picker ||
+          header.current?.contains(event.target as Node) ||
+          !(event.target instanceof Element) ||
+          event.target.closest(
+            "button,a,input,select,label,summary,dialog,[role=group],[role=region]",
+          ) ||
+          window.getSelection()?.toString()
+        )
+          return;
+        const verse = Number(
+          event.target.closest("article")?.getAttribute("data-verse"),
+        );
+        if (verse && verse !== selection.verse)
+          onPositionChange({ chapter: selection.chapter, verse });
+        hide(!hidden);
+      }}
+      style={{ "--reader-top": barHeight + "px" } as React.CSSProperties}
+      onKeyDown={(event) => {
+        if (
+          !quiet ||
+          settings ||
+          picker ||
+          lesson ||
+          event.altKey ||
+          event.ctrlKey ||
+          event.metaKey ||
+          event.target instanceof HTMLInputElement ||
+          event.target instanceof HTMLSelectElement
+        )
+          return;
+        const target =
+          event.key === "ArrowLeft"
+            ? before
+            : event.key === "ArrowRight"
+              ? after
+              : null;
+        if (target) {
+          event.preventDefault();
+          jumpTo(target);
+        }
+      }}
       data-rail={rail && !quiet}
       data-panel={settings}
     >
       <h1 className={styles.sr}>{range ? "Juz " + juz : "Read the Quran"}</h1>
-      {range && (
+      {range && !quiet && (
         <p role="status">
           {familyStatus} · <Link href={back}>View board</Link> ·{" "}
           <Link href="/read">Full reader</Link>
         </p>
       )}
-      <div className={styles.sticky}>
+      <div ref={header} className={styles.sticky}>
         <div className={styles.toolbar}>
           <button
             className={"icon-button " + styles.sideToggle}
@@ -487,39 +613,71 @@ export function ReaderView({
             <PanelLeft size={19} />
           </button>
           <button
+            aria-label={
+              "Find surah or ayah · " +
+              (summary?.name ?? selection.chapter) +
+              " " +
+              selectedId
+            }
+            title="Find a surah, ayah, page or juz"
             className={`selector-button ${styles.surahControl}`}
             type="button"
             aria-haspopup="dialog"
             onClick={() => openPicker("search")}
           >
             <span>
-              <small>{range ? "Surahs in juz " + juz : "Choose surah"}</small>
               <strong>{summary?.name ?? `Surah ${selection.chapter}`}</strong>
+              <small>
+                Juz {currentJuz} · p. {currentPage}
+                <span className={styles.wide}> · Ayah {selection.verse}</span>
+              </small>
             </span>
             <ChevronDown size={18} aria-hidden="true" />
           </button>
           <div className={styles.tools}>
             <button
               className="icon-button"
-              type="button"
               aria-label="Search surahs and ayat"
+              title="Search"
               aria-haspopup="dialog"
               onClick={() => openPicker("search")}
             >
-              <Search size={20} aria-hidden="true" />
+              <Search size={19} />
             </button>
             <button
-              className="icon-button"
-              type="button"
+              className={"icon-button " + styles.wide}
               aria-label="Open bookmarks"
+              title="Bookmarks"
               aria-haspopup="dialog"
               onClick={() => openPicker("bookmarks")}
             >
-              <Bookmark size={20} aria-hidden="true" />
+              <Bookmark size={19} />
             </button>
+            <button
+              className={styles.modePicker}
+              aria-haspopup="dialog"
+              aria-label={"Reading modes · " + modes[modeIndex]}
+              title="Reading modes and tools"
+              onClick={() => openPicker("modes")}
+            >
+              <Layers size={19} />
+              <span className={styles.wide}>{modes[modeIndex]}</span>
+            </button>
+            {!quiet && (
+              <button
+                className="icon-button"
+                aria-pressed={liveActive}
+                title="Live recitation"
+                aria-label={liveActive ? "Close voice" : "Live recite"}
+                onClick={toggleVoice}
+              >
+                <Mic size={19} />
+              </button>
+            )}
             <button
               className="icon-button"
               aria-label="Reading preferences"
+              title="Reading preferences"
               aria-expanded={settings}
               onClick={() => options(!settings)}
             >
@@ -527,59 +685,14 @@ export function ReaderView({
             </button>
             <button
               className="icon-button"
+              title={quiet ? "Exit focus" : "Focus reading"}
               aria-label={quiet ? "Exit focus" : "Focus reading"}
-              onClick={() => {
-                options(false);
-                focus(!quiet);
-              }}
+              onClick={immersive}
             >
-              {quiet ? <Minimize size={18} /> : <Maximize size={18} />}
+              {quiet ? <Minimize size={19} /> : <Maximize size={19} />}
             </button>
           </div>
         </div>
-
-        {!quiet && (
-          <div className={styles.modes}>
-            {(["Read", "One ayah", "Continuous"] as const).map((name, i) => (
-              <button
-                key={name}
-                aria-pressed={
-                  i === 0 ? !view.focus && !flow : i === 1 ? view.focus : flow
-                }
-                onClick={() => {
-                  setView({ ...view, focus: i === 1, flow: i === 2 });
-                  jumpTo(selection);
-                }}
-              >
-                {name}
-              </button>
-            ))}
-            {!range && (
-              <Link
-                aria-label="Full-page Mushaf"
-                href={`/mushaf?at=${selection.chapter}:${selection.verse}`}
-              >
-                <BookOpen size={15} /> Mushaf
-              </Link>
-            )}
-            <button
-              type="button"
-              aria-pressed={liveActive}
-              onClick={() => {
-                if (live.status === "listening") {
-                  live.stop();
-                  setLiveOpen(false);
-                } else {
-                  setLiveOpen(true);
-                  live.start();
-                }
-              }}
-            >
-              <Mic size={15} aria-hidden="true" />{" "}
-              {live.status === "listening" ? "Stop voice" : "Live recite"}
-            </button>
-          </div>
-        )}
         {liveActive && (
           <VoiceBar
             label={`${summary?.name ?? "Surah " + selection.chapter} ${selection.chapter}:${selection.verse}`}
@@ -592,6 +705,7 @@ export function ReaderView({
             onStart={live.start}
             onStop={live.stop}
             onReset={live.reset}
+            onRetry={live.retry}
             onSkip={live.skipCurrent}
           />
         )}
@@ -783,7 +897,7 @@ export function ReaderView({
             />
             {flow && (
               <small>
-                Continuous mode shows Arabic only. Switch to Read to see
+                Continuous mode shows Arabic only. Switch to Study to see
                 translations.
               </small>
             )}
@@ -888,6 +1002,7 @@ export function ReaderView({
                     return (
                       <article
                         key={verse.number}
+                        data-verse={verse.number}
                         id={ayahId(position.chapter, position.verse)}
                         className={`${styles.verse} ${isPosition ? styles.current : ""}`}
                         aria-label={`Ayah ${verse.number}`}
@@ -895,9 +1010,23 @@ export function ReaderView({
                       >
                         {!flow && (
                           <div className={styles.ayahTools} dir="ltr">
-                            <span className={styles.verseNumber}>
-                              {verse.number}
-                            </span>
+                            {quiet ? (
+                              <button
+                                className={styles.number}
+                                aria-label={"Select ayah " + verse.number}
+                                aria-pressed={isPosition}
+                                onClick={() => {
+                                  onPositionChange(position);
+                                  openPicker("ayah");
+                                }}
+                              >
+                                {verse.number}
+                              </button>
+                            ) : (
+                              <span className={styles.verseNumber}>
+                                {verse.number}
+                              </span>
+                            )}
                             <div className={styles.ayahActions}>
                               <button
                                 className={"icon-button " + styles.pin}
@@ -929,9 +1058,9 @@ export function ReaderView({
                                 aria-label={`Live recite from ayah ${verse.number}`}
                                 title="Live voice tracking from this ayah"
                                 onClick={() => {
-                                  onPositionChange(position);
+                                  live.stop();
                                   setLiveOpen(true);
-                                  live.start();
+                                  jumpTo(position);
                                 }}
                               >
                                 <Mic size={19} aria-hidden="true" />
@@ -1027,7 +1156,7 @@ export function ReaderView({
                             )}
                         </div>
                         {!flow && actions(position, next)}
-                        {view.focus && (
+                        {view.focus && !quiet && (
                           <div className={styles.actions}>
                             <button
                               disabled={!previous?.verse || !inside(previous)}
@@ -1115,6 +1244,64 @@ export function ReaderView({
           )}
         </div>
       </div>
+      {quiet && currentChapter && (
+        <div
+          className={styles.dock}
+          role="group"
+          aria-label="Focus reading tools"
+        >
+          <button
+            disabled={!before}
+            aria-label="Previous ayah"
+            onClick={() => before && jumpTo(before)}
+          >
+            <ChevronLeft size={21} />
+            Prev
+          </button>
+          <button
+            aria-label="Bookmark current ayah"
+            aria-pressed={activeBookmark}
+            onClick={() => toggleBookmark(selection)}
+          >
+            {activeBookmark ? (
+              <BookmarkCheck size={19} />
+            ) : (
+              <Bookmark size={19} />
+            )}
+            {activeBookmark ? "Saved" : "Save"}
+          </button>
+          <button
+            aria-label={
+              playing === selectedId
+                ? "Pause current ayah"
+                : "Listen to current ayah"
+            }
+            onClick={() => listen(selection.chapter, selection.verse)}
+          >
+            {playing === selectedId ? <Pause size={19} /> : <Play size={19} />}
+            {playing === selectedId ? "Pause" : "Listen"}
+          </button>
+          <button aria-pressed={liveActive} onClick={toggleVoice}>
+            <Mic size={19} />
+            {liveActive ? "Close" : "Recite"}
+          </button>
+          <button
+            aria-label={"Ayah actions " + selectedId}
+            onClick={() => openPicker("ayah")}
+          >
+            <BookOpen size={19} />
+            {selectedId}
+          </button>
+          <button
+            disabled={!after}
+            aria-label="Next ayah"
+            onClick={() => after && jumpTo(after)}
+          >
+            <ChevronRight size={21} />
+            Next
+          </button>
+        </div>
+      )}
       <dialog
         className={styles.dialog}
         ref={dialogRef}
@@ -1123,11 +1310,13 @@ export function ReaderView({
       >
         <div className={styles.dialogHead}>
           <h2 id="reader-dialog-heading">
-            {picker === "ayah"
-              ? "Ayah " + selection.chapter + ":" + selection.verse
-              : picker === "bookmarks"
-                ? "Bookmarks"
-                : "Find a surah or ayah"}
+            {picker === "modes"
+              ? "Reading modes"
+              : picker === "ayah"
+                ? "Ayah " + selection.chapter + ":" + selection.verse
+                : picker === "bookmarks"
+                  ? "Bookmarks"
+                  : "Find a passage"}
           </h2>
           <button
             className="icon-button"
@@ -1139,7 +1328,63 @@ export function ReaderView({
           </button>
         </div>
 
-        {picker === "ayah" ? (
+        {picker === "modes" ? (
+          <div className={styles.choices}>
+            {modes.map((mode, i) => (
+              <button
+                key={mode}
+                aria-pressed={modeIndex === i}
+                onClick={() => {
+                  setView({ ...view, focus: i === 1, flow: i === 2 });
+                  jumpTo(selection);
+                }}
+              >
+                <span>
+                  {mode}
+                  <small>
+                    {
+                      [
+                        "Ayah cards with optional translation and word tools",
+                        "One ayah at a time with previous and next controls",
+                        "Flowing Arabic text with numbered ayat",
+                      ][i]
+                    }
+                  </small>
+                </span>
+                {modeIndex === i && <Check size={20} />}
+              </button>
+            ))}
+            {!range && (
+              <Link href={"/mushaf?at=" + selectedId}>
+                <span>
+                  Quran pages
+                  <small>Full-page Mushaf · Page {currentPage}</small>
+                </span>
+                <BookOpen size={20} />
+              </Link>
+            )}
+            <hr />
+            <button onClick={() => openPicker("bookmarks")}>
+              Bookmarks
+              <Bookmark size={19} />
+            </button>
+            <Link href={juz ? "/audio?juz=" + juz : "/audio"}>
+              Audio library
+              <Headphones size={19} />
+            </Link>
+            <Link
+              href={
+                "/hafazan?chapter=" +
+                selection.chapter +
+                "&verse=" +
+                selection.verse
+              }
+            >
+              Hafazan
+              <Brain size={19} />
+            </Link>
+          </div>
+        ) : picker === "ayah" ? (
           <div className={styles.dialogContent}>
             <p>Current reading position</p>
             {actions(selection)}
@@ -1152,6 +1397,8 @@ export function ReaderView({
               </button>
               <button
                 onClick={() => {
+                  focus(false);
+                  hide(false);
                   setView({ ...view, flow: false, focus: true });
                   jumpTo(selection);
                 }}
@@ -1242,6 +1489,12 @@ export function ReaderView({
           </div>
         ) : (
           <div className={styles.dialogContent}>
+            <Jump
+              position={selection}
+              verseCount={summary?.verseCount ?? 0}
+              juz={juz}
+              onGo={jumpTo}
+            />
             <form
               className={styles.searchForm}
               onSubmit={(event) => {

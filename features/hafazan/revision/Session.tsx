@@ -65,17 +65,24 @@ function Prompt({
   }, [stage]);
 
   useEffect(() => {
-    if (stage !== 2 && live.status === "listening") {
+    if (
+      stage !== 2 &&
+      (live.status === "listening" || live.status === "starting")
+    ) {
       live.stop();
     }
   }, [stage, live]);
 
   function go(next: number) {
     if (recording) return;
-    if (live.status === "listening") {
+    if (live.status === "listening" || live.status === "starting") {
       setSnapshot(live.state);
       live.stop();
     }
+    if (next === 3 && liveUsed)
+      setSnapshot(
+        live.state.matched || live.state.mistakes ? live.state : null,
+      );
     if (next === 2) {
       setSnapshot(null);
       setLiveUsed(false);
@@ -86,7 +93,7 @@ function Prompt({
   }
 
   const suggestion = stage === 3 ? suggestRating(snapshot, hint) : null;
-  const listening = live.status === "listening";
+  const listening = live.status === "listening" || live.status === "starting";
 
   return (
     <>
@@ -121,7 +128,7 @@ function Prompt({
               [
                 "Follow the reciter and notice where each phrase ends.",
                 "Read along three times. Try the last repetition on your own.",
-                "Recite from memory — live voice tracking reveals each word as you recite it correctly and flags mistakes.",
+                "Recite from memory. Live recall reveals matched words. You can also check the ayah yourself.",
                 "Check your recitation against the text before rating it.",
               ][stage]
             }
@@ -146,31 +153,34 @@ function Prompt({
             )}
           </div>
 
-          {stage === 2 && (listening || liveUsed || live.notice) && (
-            <VoiceBar
-              label={label(id)}
-              status={live.status}
-              mode={live.mode}
-              cloudAvailable={live.cloudAvailable}
-              onModeChange={live.setMode}
-              state={live.state}
-              notice={live.notice}
-              onStart={() => {
-                setLiveUsed(true);
-                live.start();
-              }}
-              onStop={() => {
-                setSnapshot(live.state);
-                live.stop();
-              }}
-              onReset={() => {
-                setSnapshot(null);
-                live.reset();
-              }}
-              onSkip={live.skipCurrent}
-              hiddenMode
-            />
-          )}
+          {stage === 2 &&
+            !recording &&
+            (listening || liveUsed || live.notice) && (
+              <VoiceBar
+                label={label(id)}
+                status={live.status}
+                mode={live.mode}
+                cloudAvailable={live.cloudAvailable}
+                onModeChange={live.setMode}
+                state={live.state}
+                notice={live.notice}
+                onStart={() => {
+                  setLiveUsed(true);
+                  live.start();
+                }}
+                onStop={() => {
+                  setSnapshot(live.state);
+                  live.stop();
+                }}
+                onReset={() => {
+                  setSnapshot(null);
+                  live.reset();
+                }}
+                onRetry={live.retry}
+                onSkip={live.skipCurrent}
+                hiddenMode
+              />
+            )}
 
           {stage !== 2 && !recording && (
             <Recite key={stage} ids={[id]} repeating={stage === 1} />
@@ -193,23 +203,16 @@ function Prompt({
             )}
             {stage === 2 && (
               <>
-                <button
-                  type="button"
-                  disabled={recording}
-                  className={s.primary}
-                  onClick={() => {
-                    if (listening) {
-                      setSnapshot(live.state);
-                      live.stop();
-                    } else {
-                      setLiveUsed(true);
-                      live.start();
-                    }
-                  }}
-                >
-                  <Mic size={16} aria-hidden="true" />
-                  {listening ? "Stop live recall" : "Start live recall"}
-                </button>
+                {!liveUsed && (
+                  <button
+                    type="button"
+                    disabled={recording}
+                    className={s.primary}
+                    onClick={() => setLiveUsed(true)}
+                  >
+                    <Mic size={16} aria-hidden="true" /> Live recall
+                  </button>
+                )}
                 {hint < verse.words.length - 1 && (
                   <button disabled={recording} onClick={() => show(hint + 1)}>
                     {hint ? "Peek next word" : "Peek first word"}
@@ -218,7 +221,11 @@ function Prompt({
                 <button
                   disabled={recording}
                   onClick={() => {
-                    if (liveUsed || live.state.matched > 0 || live.state.mistakes > 0) {
+                    if (
+                      liveUsed ||
+                      live.state.matched > 0 ||
+                      live.state.mistakes > 0
+                    ) {
                       setSnapshot(live.state);
                     }
                     go(3);
@@ -232,10 +239,13 @@ function Prompt({
               <>
                 {snapshot && (
                   <small role="status">
-                    Live check: {snapshot.matched}/{snapshot.words.length} words matched
+                    Voice check · {snapshot.matched}/{snapshot.words.length}{" "}
+                    words matched
                     {snapshot.mistakes > 0
-                      ? ` · ${snapshot.mistakes} mistake${snapshot.mistakes > 1 ? "s" : ""}`
-                      : " · no mistakes"}
+                      ? ` · ${snapshot.mistakes} to check`
+                      : snapshot.completed
+                        ? " · all words matched"
+                        : " · incomplete"}
                     {suggestion !== null
                       ? ` · Suggested: ${
                           suggestion === true
@@ -247,9 +257,16 @@ function Prompt({
                       : ""}
                   </small>
                 )}
+                {snapshot && !snapshot.completed && (
+                  <small>
+                    Retry without the mic to rate your own recall, or finish
+                    matching the ayah.
+                  </small>
+                )}
                 {hint > 0 && (
                   <small>
-                    You used a hint. Choose With help or try again without hints.
+                    You used a hint. Choose With help or try again without
+                    hints.
                   </small>
                 )}
                 <button
@@ -267,7 +284,9 @@ function Prompt({
                   With help
                 </button>
                 <button
-                  disabled={recording || !!hint}
+                  disabled={
+                    recording || !!hint || !!(snapshot && !snapshot.completed)
+                  }
                   className={
                     suggestion === true || suggestion === null
                       ? s.primary
@@ -285,25 +304,27 @@ function Prompt({
               Hide and retry
             </button>
           )}
-          <details
-            className={s.take}
-            onToggle={(e) => {
-              if (recording) e.currentTarget.open = true;
-            }}
-          >
-            <summary>
-              {recording
-                ? "Recording in progress"
-                : recorded
-                  ? "Play your recording"
-                  : "Record yourself · Optional"}
-            </summary>
-            <LocalAudioNote
-              reference={id}
-              onCaptureChange={capture}
-              onComplete={() => ready(true)}
-            />
-          </details>
+          {!listening && (
+            <details
+              className={s.take}
+              onToggle={(e) => {
+                if (recording) e.currentTarget.open = true;
+              }}
+            >
+              <summary>
+                {recording
+                  ? "Recording in progress"
+                  : recorded
+                    ? "Play your recording"
+                    : "Record yourself · Optional"}
+              </summary>
+              <LocalAudioNote
+                reference={id}
+                onCaptureChange={capture}
+                onComplete={() => ready(true)}
+              />
+            </details>
+          )}
           <Link href={"/read?bookmark=" + chapter + ":" + n}>
             Open in Reader ↗
           </Link>

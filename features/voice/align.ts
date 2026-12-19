@@ -1,4 +1,5 @@
 export type WordStatus =
+  | "hearing"
   | "pending"
   | "active"
   | "matched"
@@ -19,6 +20,7 @@ export type AlignmentState = {
   mistakes: number;
   matched: number;
   completed: boolean;
+  needsReview: boolean;
   lastMistake?: {
     position: number;
     expected: string;
@@ -127,22 +129,8 @@ export function wordSimilarity(a: string, b: string): number {
 export function isWordMatch(spoken: string, expected: string): boolean {
   const ns = normalizeArabic(spoken);
   const ne = normalizeArabic(expected);
-  if (!ns || !ne) return false;
-  if (ns === ne) return true;
-  const minLen = Math.min(ns.length, ne.length);
-  const maxLen = Math.max(ns.length, ne.length);
-  // Short 1-3 character words (particles like في, من, لا, ما) require exact match
-  // or a single optional conjunction prefix (و/ف/ب/ل) difference.
-  if (minLen <= 3 && maxLen <= 3) return false;
-  if (
-    Math.abs(ns.length - ne.length) === 1 &&
-    (ns.endsWith(ne) || ne.endsWith(ns)) &&
-    /^[وفبل]/.test(ns.length > ne.length ? ns : ne)
-  ) {
-    return true;
-  }
-  const threshold = maxLen >= 5 ? 0.72 : 0.75;
-  return wordSimilarity(ns, ne) >= threshold;
+  // Similarity can guide a retry, but cannot certify a different consonant.
+  return !!ns && ns === ne;
 }
 
 export function dedupeOverlap(
@@ -190,8 +178,8 @@ function summarize(
     if (w.status === "matched" || w.status === "corrected") matched++;
     if (w.status === "mistake" || w.status === "skipped") mistakes++;
   }
-  const completed =
-    finalWords.length > 0 && boundedCursor >= finalWords.length;
+  const atEnd = finalWords.length > 0 && boundedCursor >= finalWords.length;
+  const completed = atEnd && matched === finalWords.length;
 
   return {
     cursor: boundedCursor,
@@ -199,6 +187,7 @@ function summarize(
     mistakes,
     matched,
     completed,
+    needsReview: atEnd && !completed,
     lastMistake,
   };
 }
@@ -214,6 +203,20 @@ export function createAlignment(
   return summarize(initial, 0);
 }
 
+// Replay from the first gap in order, keeping the verified prefix.
+export function retryFromGap(state: AlignmentState): AlignmentState {
+  const first = state.words.findIndex(
+    (w) => w.status !== "matched" && w.status !== "corrected",
+  );
+  if (first < 0) return createAlignment(state.words);
+  return summarize(
+    state.words.map((w, i) =>
+      i < first ? w : { position: w.position, text: w.text, status: "pending" },
+    ),
+    first,
+  );
+}
+
 export function skipCurrentWord(state: AlignmentState): AlignmentState {
   if (state.completed || state.cursor >= state.words.length) return state;
   const words = state.words.map((w, i) =>
@@ -227,11 +230,23 @@ export function applySpokenWords(
   finalWords: string[],
   interimWords: string[] = [],
 ): AlignmentState {
-  const words = state.words.map((w) => ({ ...w }));
+  return alignSegment(state, finalWords, interimWords).state;
+}
+
+// One finalized browser result can span more than one ayah.
+export function alignSegment(
+  state: AlignmentState,
+  finalWords: string[],
+  interimWords: string[] = [],
+) {
+  const words: AlignedWord[] = state.words.map((w) =>
+    w.status === "hearing" ? { ...w, status: "pending" } : { ...w },
+  );
   let cursor = state.cursor;
   let lastMistake = state.lastMistake;
 
-  for (let idx = 0; idx < finalWords.length; idx++) {
+  let idx = 0;
+  for (; idx < finalWords.length; idx++) {
     if (cursor >= words.length) break;
     const rawSpoken = finalWords[idx];
     const spoken = normalizeArabic(rawSpoken);
@@ -247,6 +262,22 @@ export function applySpokenWords(
         spoken: rawSpoken,
       };
       if (lastMistake?.position === current.position) lastMistake = undefined;
+      cursor++;
+      continue;
+    }
+
+    // Recognition can split one written word across two final results.
+    if (
+      current.status === "mistake" &&
+      current.spoken &&
+      isWordMatch(current.spoken + spoken, current.text)
+    ) {
+      words[cursor] = {
+        ...current,
+        status: "corrected",
+        spoken: current.spoken + " " + rawSpoken,
+      };
+      lastMistake = undefined;
       cursor++;
       continue;
     }
@@ -267,23 +298,17 @@ export function applySpokenWords(
       }
     }
 
-    // 2. Recovery of a recently skipped word right behind cursor
-    let recovered = false;
-    for (let back = 1; back <= 2 && cursor - back >= 0; back++) {
-      const prev = words[cursor - back];
-      if (prev.status === "skipped" && isWordMatch(spoken, prev.text)) {
-        words[cursor - back] = {
-          ...prev,
-          status: "corrected",
-          spoken: rawSpoken,
-        };
-        recovered = true;
-        break;
-      }
+    // Ignore duplicate echo of the immediately preceding already-matched word
+    if (
+      cursor > 0 &&
+      (words[cursor - 1].status === "matched" ||
+        words[cursor - 1].status === "corrected") &&
+      isWordMatch(spoken, words[cursor - 1].text)
+    ) {
+      continue;
     }
-    if (recovered) continue;
 
-    // 3. Lookahead (1..3 words) to recover if user skipped a word or ASR dropped a particle
+    // Lookahead (1..3 words) to recover if user skipped a word or ASR dropped a particle
     let foundAhead = -1;
     const maxLookahead = Math.min(3, words.length - 1 - cursor);
     for (let offset = 1; offset <= maxLookahead; offset++) {
@@ -304,21 +329,12 @@ export function applySpokenWords(
         status: "matched",
         spoken: rawSpoken,
       };
+      lastMistake = undefined;
       cursor = cursor + foundAhead + 1;
       continue;
     }
 
-    // 4. Ignore duplicate echo of the immediately preceding already-matched word
-    if (
-      cursor > 0 &&
-      (words[cursor - 1].status === "matched" ||
-        words[cursor - 1].status === "corrected") &&
-      isWordMatch(spoken, words[cursor - 1].text)
-    ) {
-      continue;
-    }
-
-    // 5. Otherwise mark current expected word as a mistake and hold cursor for retry
+    // Otherwise mark current expected word as a mistake and hold cursor for retry
     words[cursor] = {
       ...current,
       status: "mistake",
@@ -331,21 +347,17 @@ export function applySpokenWords(
     };
   }
 
-  // Optimistic interim preview: advance only on clean direct matches (never lock mistakes)
-  for (const rawInterim of interimWords) {
-    if (cursor >= words.length) break;
-    const spoken = normalizeArabic(rawInterim);
-    if (!spoken) continue;
-    const current = words[cursor];
-    if (isWordMatch(spoken, current.text)) {
-      words[cursor] = {
-        ...current,
-        status: current.status === "mistake" ? "corrected" : "matched",
-        spoken: rawInterim,
-      };
-      cursor++;
-    }
+  // Interim hypotheses are reversible. Never reveal hidden text or award credit.
+  let preview = cursor;
+  for (const token of interimWords) {
+    const current = words[preview];
+    if (!current || !isWordMatch(token, current.text)) break;
+    if (current.status !== "mistake")
+      words[preview] = { ...current, status: "hearing" };
+    preview++;
   }
-
-  return summarize(words, cursor, lastMistake);
+  return {
+    state: summarize(words, cursor, lastMistake),
+    remaining: finalWords.slice(idx),
+  };
 }

@@ -17,14 +17,23 @@ import { useAlerts } from "../notifications/Notifications";
 import { claimAudioFocus, onAudioFocus } from "../voice/audioFocus";
 import {
   DEFAULT_ADZAN,
+  ADZAN_PRAYERS,
+  labels,
+  quietAt,
+  nextReminder,
+  validTime,
+  type Recording,
+  type AdzanSound,
   matchAdzanTrigger,
   normalizeAdzan,
   type AdzanSettings,
 } from "./model";
+import { savedAudio, setOffline } from "./offline";
 import { AdzanPlayer } from "./player";
 import s from "./Adzan.module.css";
 
 export type ActiveAdzan = {
+  sound: AdzanSound;
   prayer: string;
   time: string;
   area?: string;
@@ -39,7 +48,14 @@ type AdzanContextValue = {
   playing: boolean;
   autoplayBlocked: boolean;
   mutedToday: boolean;
-  testPlay: () => void;
+  testPlay: (sound?: AdzanSound) => void;
+  resume: () => void;
+  next: ReturnType<typeof nextReminder>;
+  schedule: string;
+  quietNow: boolean;
+  offline: Partial<Record<Recording, Blob>>;
+  download: (id: Recording, save: boolean) => Promise<void>;
+  result: string;
   playActive: () => void;
   stop: () => void;
   dismiss: () => void;
@@ -54,6 +70,13 @@ const AdzanContext = createContext<AdzanContextValue>({
   autoplayBlocked: false,
   mutedToday: false,
   testPlay: () => {},
+  resume: () => {},
+  next: undefined,
+  schedule: "",
+  quietNow: false,
+  offline: {},
+  download: async () => {},
+  result: "",
   playActive: () => {},
   stop: () => {},
   dismiss: () => {},
@@ -62,20 +85,18 @@ const AdzanContext = createContext<AdzanContextValue>({
 
 export const useAdzan = () => useContext(AdzanContext);
 
-function isFired(key: string) {
+const fired = new Set<string>();
+function claim(key: string) {
+  if (fired.has(key)) return false;
   try {
-    return localStorage.getItem("myMuslim:adzanFired:" + key) === "1";
+    const name = "myMuslim:adzanFired:" + key;
+    if (localStorage.getItem(name)) return false;
+    localStorage.setItem(name, "1");
   } catch {
-    return false;
+    /* memory still prevents repeated playback in this tab */
   }
-}
-
-function markFired(key: string) {
-  try {
-    localStorage.setItem("myMuslim:adzanFired:" + key, "1");
-  } catch {
-    // Ignore storage quota errors
-  }
+  fired.add(key);
+  return true;
 }
 
 export function AdzanHost({ children }: { children: ReactNode }) {
@@ -92,96 +113,205 @@ export function AdzanHost({ children }: { children: ReactNode }) {
   const settingsRef = useRef(settings);
   settingsRef.current = settings;
 
-  const getPlayer = () => {
-    if (!playerRef.current) playerRef.current = new AdzanPlayer();
-    return playerRef.current;
-  };
+  const [result, report] = useState("");
+  const [offline, cache] = useState<Partial<Record<Recording, Blob>>>({});
+  const blobs = useRef<Partial<Record<Recording, Blob>>>({});
+  const version = useRef(0);
+  const generation = useRef(0);
+  const autoClose = useRef<number | undefined>(undefined);
+  const mutedToday = !!prayer.date && mutedDay === prayer.date;
+  const quietNow =
+    !!prayer.time &&
+    (quietAt(settings.quiet, prayer.time) || alerts.quiet(prayer.time));
+  const next = nextReminder(
+    settings,
+    prayer.days,
+    prayer.date,
+    prayer.time,
+    mutedDay,
+    alerts.quiet,
+  );
+  const schedule = !prayer.place
+    ? "Choose a prayer area"
+    : prayer.today
+      ? prayer.place.area
+      : prayer.error
+        ? "Timetable unavailable"
+        : "Checking prayer times…";
 
+  const refresh = useCallback(async () => {
+    const id = ++version.current;
+    const [makkah, madinah] = await Promise.all(
+      (["makkah", "madinah"] as const).map((key) =>
+        savedAudio(key).catch(() => undefined),
+      ),
+    );
+    if (id === version.current) {
+      blobs.current = { makkah, madinah };
+      cache(blobs.current);
+    }
+  }, []);
+  useEffect(() => {
+    void refresh();
+    window.addEventListener("focus", refresh);
+    return () => window.removeEventListener("focus", refresh);
+  }, [refresh]);
+  async function download(id: Recording, save: boolean) {
+    await setOffline(id, save);
+    await refresh();
+    if (save && !blobs.current[id]) throw Error();
+  }
   const stop = useCallback(() => {
+    generation.current++;
+    window.clearTimeout(autoClose.current);
     playerRef.current?.stop();
     setPlaying(false);
     setAutoplayBlocked(false);
-  }, []);
-
-  const dismiss = useCallback(() => {
-    stop();
     setActive(null);
-  }, [stop]);
-
+  }, []);
   const muteToday = useCallback(() => {
     stop();
-    setActive(null);
     if (prayer.date) setMutedDay(prayer.date);
   }, [prayer.date, setMutedDay, stop]);
-
-  const startPlayback = useCallback(async () => {
-    claimAudioFocus("adzan");
-    setAutoplayBlocked(false);
-    setPlaying(true);
-    const outcome = await getPlayer().play(
-      settingsRef.current.sound,
-      settingsRef.current.volume,
-      () => setPlaying(false),
-    );
-    if (outcome === "blocked") {
-      setPlaying(false);
-      setAutoplayBlocked(true);
-    } else if (outcome === "error") {
-      setPlaying(false);
-    }
-  }, []);
-
-  const playActive = useCallback(() => {
-    void startPlayback();
-  }, [startPlayback]);
-
-  const testPlay = useCallback(() => {
-    if (playing) {
+  const startPlayback = useCallback(
+    async (item: ActiveAdzan) => {
       stop();
+      const token = generation.current;
+      setActive(item);
+      report("");
+      if (item.sound === "silent") {
+        report("Banner only · No audio");
+        autoClose.current = window.setTimeout(stop, item.isTest ? 4500 : 45000);
+        return;
+      }
+      claimAudioFocus("adzan");
+      const player = (playerRef.current ??= new AdzanPlayer());
+      const { volume, gradual } = settingsRef.current;
+      const saved =
+        item.sound === "chime" ? undefined : blobs.current[item.sound];
+      const fail = () => {
+        if (token !== generation.current) return;
+        stop();
+        setActive(item);
+        report(
+          "Adzan interrupted. Check your connection or try the soft chime.",
+        );
+      };
+      setPlaying(true);
+      const outcome = await player.play(
+        item.sound,
+        volume,
+        () => {
+          if (token === generation.current) stop();
+        },
+        saved,
+        gradual,
+        fail,
+      );
+      if (token !== generation.current) return;
+      if (outcome === "blocked") {
+        setPlaying(false);
+        setAutoplayBlocked(true);
+        report("Automatic playback blocked. Tap Play to start audio.");
+      } else if (outcome === "error") fail();
+      else if (outcome === "chime" && item.sound !== "chime")
+        report("Recording unavailable. Playing the offline chime.");
+      else if (item.isTest)
+        report(
+          labels[item.sound] +
+            (saved
+              ? " · Saved audio"
+              : outcome === "chime"
+                ? " · Offline"
+                : " · Streaming"),
+        );
+    },
+    [stop],
+  );
+
+  const playActive = () => {
+    if (active) void startPlayback(active);
+  };
+  const testPlay = (sound: AdzanSound = settings.sound) => {
+    if (playing || active?.isTest) {
+      stop();
+      report("");
       return;
     }
-    setActive({
-      prayer: prayer.next?.name ?? "Adzan",
-      time: prayer.next?.at ?? prayer.time ?? "",
-      area: prayer.place?.area,
+    void startPlayback({
+      prayer: "Preview",
+      time: labels[sound],
       leadMinutes: 0,
+      sound,
       isTest: true,
     });
-    void startPlayback();
-  }, [playing, prayer.next, prayer.place?.area, prayer.time, startPlayback, stop]);
-
-  // Yield Adzan playback if user starts Live Voice Tracking or reciter audio
+  };
   useEffect(() => onAudioFocus("adzan", stop), [stop]);
-  useEffect(() => () => playerRef.current?.stop(), []);
+  useEffect(
+    () => () => {
+      generation.current++;
+      window.clearTimeout(autoClose.current);
+      playerRef.current?.stop();
+    },
+    [],
+  );
 
-  // Handle Web Push click-through: /?adzan=1&prayer=Asar&time=16:33#prayer
+  // A notification may be opened long after its scheduled time. Only offer
+  // manual playback, and resolve sound/permission from current preferences.
   useEffect(() => {
-    if (typeof window === "undefined") return;
-    const url = new URL(window.location.href);
+    if (!prayer.date || alerts.checking) return;
+    const url = new URL(location.href);
     if (url.searchParams.get("adzan") !== "1") return;
-    const prayerName = url.searchParams.get("prayer") || prayer.next?.name || "Prayer time";
-    const prayerTime = url.searchParams.get("time") || "";
-    const lead = Number(url.searchParams.get("lead") || "0");
-    url.searchParams.delete("adzan");
-    url.searchParams.delete("prayer");
-    url.searchParams.delete("time");
-    url.searchParams.delete("lead");
-    window.history.replaceState(window.history.state, "", url);
-
+    const slot = ADZAN_PRAYERS.find(
+      (p) => p.label === url.searchParams.get("prayer"),
+    );
+    const time = url.searchParams.get("time");
+    for (const name of ["adzan", "prayer", "time", "lead"])
+      url.searchParams.delete(name);
+    history.replaceState(history.state, "", url);
+    if (
+      !slot ||
+      !validTime(time) ||
+      !settings.enabled ||
+      !settings.prayers[slot.key] ||
+      mutedToday ||
+      quietNow
+    )
+      return;
     setActive({
-      prayer: prayerName,
-      time: prayerTime,
+      prayer: slot.label,
+      time,
       area: prayer.place?.area,
-      leadMinutes: Number.isFinite(lead) ? lead : 0,
+      leadMinutes: 0,
+      sound: settings.sounds[slot.key] ?? settings.sound,
     });
-    void startPlayback();
-  }, [prayer.next?.name, prayer.place?.area, startPlayback]);
+  }, [
+    prayer.date,
+    prayer.place,
+    settings,
+    mutedToday,
+    quietNow,
+    alerts.checking,
+  ]);
 
-  const mutedToday = Boolean(prayer.date && mutedDay === prayer.date);
-
-  // Scheduled in-app trigger check
   useEffect(() => {
-    if (mutedToday || !prayer.date || !prayer.time || !prayer.days.length) return;
+    if (
+      active &&
+      !active.isTest &&
+      (mutedToday || quietNow || !settings.enabled)
+    )
+      stop();
+  }, [active, mutedToday, quietNow, settings.enabled, stop]);
+
+  useEffect(() => {
+    if (
+      mutedToday ||
+      alerts.checking ||
+      alerts.failed ||
+      !prayer.date ||
+      !prayer.time
+    )
+      return;
     const hit = matchAdzanTrigger(
       settings,
       prayer.days,
@@ -189,30 +319,42 @@ export function AdzanHost({ children }: { children: ReactNode }) {
       prayer.time,
       alerts.quiet,
     );
-    if (!hit || isFired(hit.key)) return;
-    markFired(hit.key);
-    setActive({
-      prayer: hit.prayer,
-      time: hit.prayerTime,
-      area: prayer.place?.area,
-      leadMinutes: hit.leadMinutes,
-    });
-    void startPlayback();
+    if (!hit) return;
+    let valid = true;
+    const run = () => {
+      if (!valid || !claim(hit.key)) return;
+      void startPlayback({
+        prayer: hit.prayer,
+        time: hit.prayerTime,
+        area: prayer.place?.area,
+        leadMinutes: hit.leadMinutes,
+        sound: settings.sounds[hit.prayerKey] ?? settings.sound,
+      });
+    };
+    if (navigator.locks)
+      void navigator.locks.request("adzan-" + hit.key, run).catch(run);
+    else run();
+    return () => {
+      valid = false;
+    };
   }, [
+    alerts.checking,
+    alerts.failed,
     alerts.quiet,
     mutedToday,
     prayer.date,
-    prayer.days,
-    prayer.place?.area,
     prayer.time,
+    prayer.days,
+    prayer.place,
     settings,
     startPlayback,
   ]);
 
-  const save = useCallback(
-    (next: AdzanSettings) => saveRaw(normalizeAdzan(next)),
-    [saveRaw],
-  );
+  function save(next: AdzanSettings) {
+    stop();
+    report("");
+    saveRaw(normalizeAdzan(next));
+  }
 
   return (
     <AdzanContext.Provider
@@ -226,7 +368,14 @@ export function AdzanHost({ children }: { children: ReactNode }) {
         testPlay,
         playActive,
         stop,
-        dismiss,
+        dismiss: stop,
+        resume: () => setMutedDay(""),
+        next,
+        schedule,
+        quietNow,
+        offline,
+        download,
+        result,
         muteToday,
       }}
     >
@@ -245,11 +394,12 @@ export function AdzanHost({ children }: { children: ReactNode }) {
                 </strong>
                 <span>
                   {[active.time, active.area].filter(Boolean).join(" · ")}
+                  {!active.isTest && result && <span>{result}</span>}
                 </span>
               </div>
             </div>
             <div className={s.bannerActions}>
-              {playing ? (
+              {active.sound === "silent" ? null : playing ? (
                 <button type="button" className={s.stopBtn} onClick={stop}>
                   <VolumeX size={16} aria-hidden="true" />
                   Stop Adzan
@@ -265,7 +415,11 @@ export function AdzanHost({ children }: { children: ReactNode }) {
                 </button>
               )}
               {!active.isTest && (
-                <button type="button" className={s.ghostBtn} onClick={muteToday}>
+                <button
+                  type="button"
+                  className={s.ghostBtn}
+                  onClick={muteToday}
+                >
                   Mute today
                 </button>
               )}
@@ -273,7 +427,7 @@ export function AdzanHost({ children }: { children: ReactNode }) {
                 type="button"
                 className={s.closeBtn}
                 aria-label="Dismiss Adzan banner"
-                onClick={dismiss}
+                onClick={stop}
               >
                 <X size={16} aria-hidden="true" />
               </button>

@@ -27,6 +27,8 @@ export async function disable() {
   }
 }
 const Context = createContext({
+  permission: "Checking…",
+  guidance: "",
   active: false,
   checking: false,
   failed: false,
@@ -42,6 +44,39 @@ export function AlertCenter({ children }: { children: React.ReactNode }) {
   const [area] = useSaved<{ zone: string } | null>("location", null);
   const zone = area?.zone;
   const { publicKey, profile } = useAccount();
+  const [permission, status] = useState("Checking…");
+  const [guidance, guide] = useState("");
+  useEffect(() => {
+    function inspect() {
+      const ok = supported();
+      const value = ok ? Notification.permission : "unsupported";
+      status(
+        value === "granted"
+          ? "Allowed"
+          : value === "denied"
+            ? "Blocked"
+            : value === "default"
+              ? "Not requested"
+              : "Unavailable",
+      );
+      guide(
+        !window.isSecureContext
+          ? "Open the HTTPS version to enable alerts."
+          : !ok
+            ? "Use a browser with Web Push. On iPhone or iPad, add myMuslim to the Home Screen and open it there."
+            : value === "denied"
+              ? "Allow notifications in your browser’s site settings, then reopen myMuslim."
+              : !profile
+                ? "Sign in to set up background notifications. In-app reminders work for guests."
+                : !publicKey
+                  ? "The server needs Web Push keys before you can subscribe."
+                  : "Choose prayer alerts, save and send a test to check this device.",
+      );
+    }
+    inspect();
+    window.addEventListener("focus", inspect);
+    return () => window.removeEventListener("focus", inspect);
+  }, [profile, publicKey]);
   const dialog = useRef<HTMLDialogElement>(null);
   const [active, enable] = useState(false);
   const [available, allow] = useState(false);
@@ -78,10 +113,26 @@ export function AlertCenter({ children }: { children: React.ReactNode }) {
   const [saved, remember] = useState(["", ""]);
   const quiet = (t: string) => {
     const [a, b] = saved;
-    return !!a && !!b && (a < b ? t >= a && t < b : t >= a || t < b);
+    return (
+      !!profile &&
+      active &&
+      included &&
+      !!a &&
+      !!b &&
+      (a < b ? t >= a && t < b : t >= a || t < b)
+    );
   };
   useEffect(() => {
-    if (!profile) return;
+    if (!profile) {
+      enable(false);
+      allow(false);
+      loading(false);
+      fail(false);
+      include(false);
+      saveFamily(false);
+      remember(["", ""]);
+      return;
+    }
     let live = true;
     const refresh = async () => {
       loading(true);
@@ -145,8 +196,15 @@ export function AlertCenter({ children }: { children: React.ReactNode }) {
     if (!publicKey || !supported()) throw Error("Web Push unavailable");
     if (!!start !== !!end || (start && start === end))
       throw Error("Set two different quiet times or clear both.");
-    if ((await Notification.requestPermission()) !== "granted")
-      throw Error("Permission not granted. Use calendar alerts instead.");
+    if (!family && !(prayers && zone))
+      throw Error("Select prayer or Tadarus alerts first.");
+    if ((await Notification.requestPermission()) !== "granted") {
+      status(
+        Notification.permission === "denied" ? "Blocked" : "Not requested",
+      );
+      throw Error("Allow notifications in browser settings, then retry.");
+    }
+    status("Allowed");
     await navigator.serviceWorker.register("/sw.js");
     const registration = await Promise.race([
       navigator.serviceWorker.ready,
@@ -185,6 +243,8 @@ export function AlertCenter({ children }: { children: React.ReactNode }) {
   return (
     <Context.Provider
       value={{
+        permission,
+        guidance,
         active,
         checking,
         failed,
@@ -206,134 +266,140 @@ export function AlertCenter({ children }: { children: React.ReactNode }) {
             </button>
           </div>
           <>
-              {!profile ? (
-                <>
-                  <p>
-                    Sign in to enable background Web Push alerts for Adzan
-                    prayer times and Tadarus group updates on this device.
-                    In-app Adzan reminders work right away even as a guest.
-                  </p>
-                  <button
-                    onClick={() => {
-                      returnAfterLogin(true);
-                      dialog.current?.close();
-                      document
-                        .querySelector<HTMLButtonElement>(".account > button")
-                        ?.click();
-                    }}
-                  >
-                    Sign in
-                  </button>
-                </>
-              ) : checking ? (
-                <p role="status">Checking this device…</p>
-              ) : failed ? (
-                <>
-                  <p role="alert">
-                    Unable to check alerts. Check your connection.
-                  </p>
-                  <button onClick={() => retry((n) => n + 1)}>Retry</button>
-                </>
-              ) : !available ? (
+            {!profile ? (
+              <>
                 <p>
-                  Push is unavailable here. Check browser permissions; on
-                  iPhone, open the app from your Home Screen.
+                  Sign in to enable background Web Push alerts for Adzan prayer
+                  times and Tadarus group updates on this device. You can keep
+                  using in-app reminders as a guest. Background notifications do
+                  not automatically play a recording.
                 </p>
-              ) : (
-                <>
-                  <p>
-                    {active
-                      ? "Background push alerts are enabled on this device."
-                      : "Enable background push alerts for Adzan prayer times and Tadarus groups."}{" "}
-                    Test alerts bypass quiet hours.
-                  </p>
-                  <label className="checkline choice">
+                <button
+                  onClick={() => {
+                    returnAfterLogin(true);
+                    dialog.current?.close();
+                    document
+                      .querySelector<HTMLButtonElement>(".account > button")
+                      ?.click();
+                  }}
+                >
+                  Sign in
+                </button>
+              </>
+            ) : checking ? (
+              <p role="status">Checking this device…</p>
+            ) : failed ? (
+              <>
+                <p role="alert">
+                  Unable to check alerts. Check your connection.
+                </p>
+                <button onClick={() => retry((n) => n + 1)}>Retry</button>
+              </>
+            ) : !available ? (
+              <p>{guidance}</p>
+            ) : (
+              <>
+                <p>
+                  {active
+                    ? "Background push alerts are enabled on this device."
+                    : "Enable background push alerts for Adzan prayer times and Tadarus groups."}{" "}
+                  Test alerts bypass quiet hours.
+                </p>
+                <p>
+                  These notifications use your device’s alert sound. Open
+                  myMuslim to play the Adzan.
+                </p>
+                <label className="checkline choice">
+                  <input
+                    type="checkbox"
+                    checked={!!zone && prayers}
+                    disabled={!zone}
+                    onChange={(e) => check(e.target.checked)}
+                  />
+                  <span>
+                    Adzan prayer alerts{zone ? " · " + zone : ""}
+                    <small>
+                      {zone
+                        ? "Follows your Adzan prayer selection & timing · Malaysia time"
+                        : "Choose your prayer area first"}
+                    </small>
+                  </span>
+                </label>
+                {!zone && (
+                  <a href="/#prayer" onClick={() => dialog.current?.close()}>
+                    Go to prayer area
+                  </a>
+                )}
+                <label className="checkline choice">
+                  <input
+                    type="checkbox"
+                    checked={family}
+                    onChange={(e) => setFamily(e.target.checked)}
+                  />
+                  <span>
+                    Tadarus group alerts
+                    <small>
+                      Surah Night starts and juz handoff requests · No names or
+                      ayat on the lock screen
+                    </small>
+                  </span>
+                </label>
+                <small>
+                  Device quiet hours apply to all background alerts. Your Adzan
+                  quiet hours also apply to prayer reminders.
+                </small>
+                <div className="row quiet">
+                  <label>
+                    Quiet from (MYT)
                     <input
-                      type="checkbox"
-                      checked={!!zone && prayers}
-                      disabled={!zone}
-                      onChange={(e) => check(e.target.checked)}
+                      type="time"
+                      value={start}
+                      onChange={(e) => from(e.target.value)}
                     />
-                    <span>
-                      Adzan prayer alerts{zone ? " · " + zone : ""}
-                      <small>
-                        {zone
-                          ? "Follows your Adzan prayer selection & timing · Malaysia time"
-                          : "Choose your prayer area first"}
-                      </small>
-                    </span>
                   </label>
-                  {!zone && (
-                    <a href="/#prayer" onClick={() => dialog.current?.close()}>
-                      Go to prayer area
-                    </a>
-                  )}
-                  <label className="checkline choice">
+                  <label>
+                    Until (MYT)
                     <input
-                      type="checkbox"
-                      checked={family}
-                      onChange={(e) => setFamily(e.target.checked)}
+                      type="time"
+                      value={end}
+                      onChange={(e) => to(e.target.value)}
                     />
-                    <span>
-                      Tadarus group alerts
-                      <small>
-                        Surah Night starts and juz handoff requests · No names
-                        or ayat on the lock screen
-                      </small>
-                    </span>
                   </label>
-                  <div className="row quiet">
-                    <label>
-                      Quiet from (MYT)
-                      <input
-                        type="time"
-                        value={start}
-                        onChange={(e) => from(e.target.value)}
-                      />
-                    </label>
-                    <label>
-                      Until (MYT)
-                      <input
-                        type="time"
-                        value={end}
-                        onChange={(e) => to(e.target.value)}
-                      />
-                    </label>
+                </div>
+                <button
+                  className="primary-alert"
+                  disabled={busy}
+                  onClick={() => act(save)}
+                >
+                  {active ? "Save preferences" : "Enable alerts"}
+                </button>
+                {active && (
+                  <div className="row alert-actions">
+                    <button disabled={busy} onClick={() => act(test)}>
+                      Send test alert
+                    </button>
+                    <button
+                      disabled={busy}
+                      onClick={() =>
+                        act(async () => {
+                          await disable();
+                          enable(false);
+                          saveFamily(false);
+                          setFamily(false);
+                          include(false);
+                          check(false);
+                          return "Disabled on this device.";
+                        })
+                      }
+                    >
+                      Disable alerts
+                    </button>
                   </div>
-                  <button
-                    className="primary-alert"
-                    disabled={busy}
-                    onClick={() => act(save)}
-                  >
-                    {active ? "Save preferences" : "Enable alerts"}
-                  </button>
-                  {active && (
-                    <div className="row alert-actions">
-                      <button disabled={busy} onClick={() => act(test)}>
-                        Send test alert
-                      </button>
-                      <button
-                        disabled={busy}
-                        onClick={() =>
-                          act(async () => {
-                            await disable();
-                            enable(false);
-                            saveFamily(false);
-                            setFamily(false);
-                            include(false);
-                            check(false);
-                            return "Disabled on this device.";
-                          })
-                        }
-                      >
-                        Disable alerts
-                      </button>
-                    </div>
-                  )}
-                </>
-              )}
-              <p role="status">{busy ? "Working…" : message}</p>
-            </>
+                )}
+              </>
+            )}
+            <p role="status">{busy ? "Working…" : message}</p>
+          </>
         </dialog>
       </div>
     </Context.Provider>
@@ -345,7 +411,7 @@ export function AlertButton() {
     <button
       className="bell"
       aria-label={
-        "Notification settings · " +
+        "Background notification settings · " +
         (failed
           ? "Unable to check"
           : checking

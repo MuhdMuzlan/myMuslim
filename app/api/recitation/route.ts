@@ -10,30 +10,35 @@ export async function GET() {
   return json({ cloudAvailable: Boolean(provider), provider });
 }
 
-async function transcribeWithOpenAI(audio: Blob, prompt: string) {
+async function transcribeWithOpenAI(audio: Blob) {
   const form = new FormData();
-  form.append("file", audio, "recitation.webm");
+  form.append(
+    "file",
+    audio,
+    audio.type.includes("mp4") ? "recitation.mp4" : "recitation.webm",
+  );
   form.append("model", "whisper-1");
   form.append("language", "ar");
-  if (prompt) form.append("prompt", prompt.slice(0, 400));
 
-  const response = await fetch("https://api.openai.com/v1/audio/transcriptions", {
-    method: "POST",
-    headers: { Authorization: "Bearer " + process.env.OPENAI_API_KEY },
-    body: form,
-    signal: AbortSignal.timeout(20_000),
-  });
+  const response = await fetch(
+    "https://api.openai.com/v1/audio/transcriptions",
+    {
+      method: "POST",
+      headers: { Authorization: "Bearer " + process.env.OPENAI_API_KEY },
+      body: form,
+      signal: AbortSignal.timeout(20_000),
+    },
+  );
   if (!response.ok) throw new Error("OpenAI transcription failed");
   const data = (await response.json()) as { text?: string };
   return data.text?.trim() ?? "";
 }
 
-async function transcribeWithGemini(audio: Blob, prompt: string) {
+async function transcribeWithGemini(audio: Blob) {
   const base64 = Buffer.from(await audio.arrayBuffer()).toString("base64");
   const mimeType = audio.type || "audio/webm";
   const instruction =
-    "Transcribe only the spoken Arabic Quranic recitation verbatim in Arabic script without commentary or translation." +
-    (prompt ? " Context ayah: " + prompt.slice(0, 400) : "");
+    "Transcribe only the Arabic words actually heard, preserving omissions and repetitions. Do not complete verses. Return empty text for silence.";
 
   const url =
     "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=" +
@@ -86,13 +91,16 @@ export async function POST(request: Request) {
   const user = await session(request);
   if (!user) return error("Sign in to use cloud transcription.", 401);
   if (!allowRecitationRequest(user.id)) {
-    return error("Too many transcription requests. Wait a moment and retry.", 429);
+    return error(
+      "Too many transcription requests. Wait a moment and retry.",
+      429,
+    );
   }
 
   try {
     const form = await request.formData();
     const audio = form.get("audio");
-    const prompt = String(form.get("prompt") ?? "");
+
     if (!(audio instanceof Blob) || audio.size === 0) {
       return error("Missing audio chunk.", 400);
     }
@@ -102,8 +110,8 @@ export async function POST(request: Request) {
 
     const text =
       provider === "openai"
-        ? await transcribeWithOpenAI(audio, prompt)
-        : await transcribeWithGemini(audio, prompt);
+        ? await transcribeWithOpenAI(audio)
+        : await transcribeWithGemini(audio);
 
     return json({ text, provider });
   } catch {
