@@ -24,7 +24,13 @@ export function passageProgress(j: Journal, p?: Passage) {
   };
 }
 export type Pace = "steady" | "frequent" | "extended";
-export type LearningGoals = Goals & { passage?: Passage; pace?: Pace };
+export type LearningGoals = Goals & {
+  passage?: Passage;
+  pace?: Pace;
+  reviewsOnly?: boolean;
+  sessionMinutes?: number;
+  newPerSession?: number;
+};
 export const defaults: LearningGoals = {
   read: 5,
   recall: 2,
@@ -126,5 +132,68 @@ export function revisionQueue(j: Journal, goals: LearningGoals) {
 export function dueCards(j: Journal) {
   return Object.keys(j.cards)
     .filter((id) => j.cards[id].due <= j.day)
-    .sort((a, b) => j.cards[a].due.localeCompare(j.cards[b].due));
+    .sort(
+      (a, b) =>
+        j.cards[a].due.localeCompare(j.cards[b].due) ||
+        j.cards[a].level - j.cards[b].level ||
+        a.localeCompare(b, "en", { numeric: true }),
+    );
+}
+
+// Keep the goal in unique ayat. A short session can cover part of the goal.
+export function dailyRevision(j: Journal, goals: LearningGoals) {
+  const due = dueCards(j);
+  const retry = due.filter((id) => j.recall.includes(id));
+  const review = due.filter((id) => !j.recall.includes(id));
+  const passage =
+    goals.passage ??
+    (!goals.reviewsOnly ? { chapter: 1, first: 1, last: 7 } : undefined);
+  const fresh = (passageProgress(j, passage)?.ids ?? []).filter(
+    (id) => !j.cards[id],
+  );
+  const newLimit = goals.newPerSession ?? 20;
+  const capacity = goals.recall
+    ? Math.max(0, goals.recall - j.recall.length)
+    : 20;
+  const candidates = [
+    ...retry,
+    ...[...review, ...fresh.slice(0, newLimit)].slice(0, capacity),
+  ];
+  const queue = candidates.length ? candidates : review;
+  const ids: string[] = [];
+  let seconds = 0;
+  for (const id of queue) {
+    const cost = !j.cards[id] ? 90 : j.cards[id].level === 0 ? 60 : 40;
+    if (
+      ids.length >= 20 ||
+      (ids.length &&
+        goals.sessionMinutes &&
+        seconds + cost > goals.sessionMinutes * 60)
+    )
+      break;
+    ids.push(id);
+    seconds += cost;
+  }
+  const difficult = ids.filter((id) => j.cards[id]?.level === 0);
+  const unseen = ids.filter((id) => !j.cards[id]);
+  return {
+    ids,
+    minutes: Math.ceil(seconds / 60),
+    difficult: difficult.length,
+    fresh: unseen.length,
+    reviews: ids.length - unseen.length - difficult.length,
+    extra: !candidates.length && !!review.length,
+  };
+}
+export function mastery(j: Journal, id: string) {
+  const card = j.cards[id];
+  return !card
+    ? "unseen"
+    : card.due <= j.day
+      ? "due"
+      : card.level === 0
+        ? "learning"
+        : card.level >= 3
+          ? "consistent"
+          : "recalled";
 }

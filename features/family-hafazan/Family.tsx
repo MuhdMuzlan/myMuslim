@@ -31,7 +31,9 @@ function Workspace({ storageKey }: { storageKey: string }) {
   useEffect(() => {
     try {
       last.current = localStorage.getItem(storageKey);
-      set(restore(last.current));
+      const saved = restore(last.current);
+      set(saved);
+      pause(!!saved?.paused);
     } catch {
       warn(true);
     }
@@ -83,13 +85,17 @@ function Workspace({ storageKey }: { storageKey: string }) {
       warn(true);
     }
     set(next);
-    pause(false);
+    pause(!!next?.paused);
   }
   return (
     <div className={"page " + s.root} ref={top}>
-      <Link href="/#community">← myCommunity</Link>
-      <h1>Family Hafazan</h1>
-      <p>One device · Take turns reading, coaching and recalling ayat.</p>
+      {(!game?.round || paused || draft) && (
+        <>
+          <Link href="/#community">← myCommunity</Link>
+          <h1>Family Hafazan</h1>
+          <p>One device · Take turns reading, coaching and recalling ayat.</p>
+        </>
+      )}
       {warning && (
         <p role="alert">
           Storage unavailable. Changes may only last until you leave this page.
@@ -110,8 +116,7 @@ function Workspace({ storageKey }: { storageKey: string }) {
           game={game}
           save={save}
           pause={() => {
-            reset();
-            pause(true);
+            save({ ...game, paused: true });
           }}
         />
       ) : (
@@ -119,8 +124,7 @@ function Workspace({ storageKey }: { storageKey: string }) {
           game={game}
           save={save}
           resume={() => {
-            reset();
-            pause(false);
+            save({ ...game, paused: false });
           }}
           replace={() => {
             reset();

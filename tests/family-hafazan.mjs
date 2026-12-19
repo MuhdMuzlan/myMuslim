@@ -132,3 +132,15 @@ test("Damaged state never opens on an impossible turn", () => {
   ])
     assert.equal(restore(JSON.stringify(bad)), undefined);
 });
+
+test("Paused family sessions retain assisted turns for the correct reader", () => {
+  const g = begin(fresh, "recall");
+  const saved = restore(
+    JSON.stringify({ ...rate(g, "assisted"), paused: true }),
+  );
+  assert.equal(saved.paused, true);
+  assert.equal(saved.round.index, 1);
+  assert.deepEqual(reviews(saved), [{ chapter: 112, verse: 1, reader: 0 }]);
+  assert.deepEqual(reviews(undo(saved)), []);
+  assert.equal(restore(JSON.stringify(g)).paused, undefined);
+});

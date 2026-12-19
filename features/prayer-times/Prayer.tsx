@@ -1,4 +1,5 @@
 "use client";
+import { useAccount } from "../account/Session";
 import { useEffect, useState, useRef } from "react";
 import {
   Bell,
@@ -307,6 +308,7 @@ export function Prayer({ p }: { p: Schedule }) {
 }
 export function PrayerBanner({ p }: { p: Schedule }) {
   const n = p.next;
+  const { profile: alertProfile } = useAccount();
   const alerts = useAlerts();
   const enabled = alerts.prayerOn && !!p.zone;
   const BellIcon = enabled ? Bell : BellOff;
@@ -350,13 +352,21 @@ export function PrayerBanner({ p }: { p: Schedule }) {
                 ? "Prayer alerts · Unable to check"
                 : enabled
                   ? "Prayer alerts on · " + p.zone
-                  : "Prayer alerts off"}
+                  : alertProfile
+                    ? "Prayer alerts off"
+                    : "Prayer alerts · Members"}
             {enabled && n && alerts.quiet(n.at) && (
               <small>{n.name} muted during quiet hours</small>
             )}
           </span>
           <strong>
-            {alerts.failed ? "Retry" : enabled ? "Manage" : "Set up"}
+            {alerts.failed
+              ? "Retry"
+              : enabled
+                ? "Manage"
+                : alertProfile
+                  ? "Set up"
+                  : "Details"}
           </strong>
         </button>
       )}

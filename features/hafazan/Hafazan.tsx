@@ -1,9 +1,10 @@
 "use client";
 import { useRef, useState } from "react";
+import { useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { SlidersHorizontal, ArrowRight } from "lucide-react";
 import { useJournal } from "../goals/useJournal";
-import { passageProgress, revisionQueue, dueCards } from "../goals/model";
+import { passageProgress, dailyRevision, dueCards } from "../goals/model";
 import { chapterCatalog } from "@/lib/quran-data.json";
 import { Planner } from "./revision/Planner";
 import { Session } from "./revision/Session";
@@ -12,16 +13,25 @@ import { Compare } from "./compare/Compare";
 import { label, date } from "./ayah";
 import s from "./Hafazan.module.css";
 
-const tabs = ["Practice", "Similar ayat", "Progress"] as const;
+const tabs = ["Practice", "Mutasyabihat", "Progress"] as const;
 export function Hafazan() {
   const { goals, setGoals, journal, update } = useJournal();
   const [tab, setTab] = useState<(typeof tabs)[number]>("Practice");
-  const [session, startSession] = useState<string[]>();
+  const params = useSearchParams();
+  const chapter = Number(params.get("chapter")),
+    verse = Number(params.get("verse"));
+  const [session, startSession] = useState<string[] | undefined>(() =>
+    Number.isInteger(verse) &&
+    verse > 0 &&
+    chapterCatalog[chapter - 1]?.verseCount >= verse
+      ? [chapter + ":" + verse]
+      : undefined,
+  );
   const [opening, setOpening] = useState(0);
   const planner = useRef<HTMLDialogElement>(null);
   const anchor = useRef<HTMLDivElement>(null);
   const plan = passageProgress(journal, goals.passage);
-  const queue = revisionQueue(journal, goals);
+  const daily = dailyRevision(journal, goals);
   const due = dueCards(journal);
   const next = Object.values(journal.cards)
     .map((c) => c.due)
@@ -30,19 +40,15 @@ export function Hafazan() {
     setOpening((n) => n + 1);
     planner.current?.showModal();
   };
-  function start(ids: string[]) {
+  function start(ids: string[], direct = false) {
+    skip(direct);
     startSession(ids.slice(0, 20));
     anchor.current?.scrollIntoView({ block: "start" });
   }
   const done = journal.recall.length;
   const p = goals.passage;
-  const quick = queue.length
-    ? queue
-    : due.length
-      ? due
-      : !p && !journal.last
-        ? ["1:1", "1:2"].slice(0, goals.recall || 2)
-        : [];
+  const quick = daily.ids;
+  const [recallOnly, skip] = useState(false);
   return (
     <div className={"page " + s.root}>
       <header className={s.row}>
@@ -58,11 +64,14 @@ export function Hafazan() {
       {session && (
         <Session
           ids={session}
+          recallOnly={recallOnly}
           journal={journal}
           pace={goals.pace}
           update={update}
           finish={() => {
             startSession(undefined);
+            if (params.has("chapter"))
+              history.replaceState(null, "", "/hafazan");
             anchor.current?.scrollIntoView({ block: "start" });
           }}
         />
@@ -75,10 +84,7 @@ export function Hafazan() {
             </button>
           ))}
         </div>
-        <Link href="/family-hafazan" style={{ marginBottom: 12 }}>
-          Practise together · Family Hafazan
-        </Link>
-        {tab === "Similar ayat" ? (
+        {tab === "Mutasyabihat" ? (
           <Compare
             start={start}
             seed={plan?.target ?? journal.last ?? "94:5"}
@@ -111,12 +117,47 @@ export function Hafazan() {
               )}
               {quick.length ? (
                 <>
-                  <p>Start with {label(quick[0])}</p>
-                  <button onClick={() => start(quick)}>
-                    Start {Math.min(20, quick.length)}{" "}
-                    {quick.length === 1 ? "ayah" : "ayat"}{" "}
-                    <ArrowRight size={17} />
-                  </button>
+                  <div className={s.breakdown}>
+                    {[
+                      [daily.fresh, "New"],
+                      [daily.reviews, "Review"],
+                      [daily.difficult, "Revisit"],
+                    ].map(([n, title]) => (
+                      <div key={title}>
+                        <b>{n}</b>
+                        {title}
+                      </div>
+                    ))}
+                  </div>
+                  <small>
+                    {daily.extra ? "Optional extra review · " : ""}About{" "}
+                    {daily.minutes} min · {label(quick[0])} first
+                  </small>
+                  <div className={s.row}>
+                    <button onClick={() => start(quick)}>
+                      Start guided
+                      <ArrowRight size={17} />
+                    </button>
+                    <button
+                      className={s.fast}
+                      onClick={() => start(quick, true)}
+                    >
+                      Recall only
+                    </button>
+                  </div>
+                  <details>
+                    <summary>Today’s queue · {quick.length}</summary>
+                    {quick.map((id) => (
+                      <p key={id}>
+                        {label(id)} ·{" "}
+                        {!journal.cards[id]
+                          ? "New"
+                          : journal.cards[id].level === 0
+                            ? "Revisit"
+                            : "Due"}
+                      </p>
+                    ))}
+                  </details>
                 </>
               ) : (
                 <>
@@ -181,7 +222,16 @@ export function Hafazan() {
                 </>
               ) : (
                 <>
-                  <h2>Choose your passage</h2>
+                  <h2>
+                    {goals.reviewsOnly
+                      ? "Existing reviews only"
+                      : "Choose your passage"}
+                  </h2>
+                  {!goals.reviewsOnly && (
+                    <small>
+                      Start with Al-Fatihah or set your own passage.
+                    </small>
+                  )}
                   <p>
                     Pick a surah and ayah range. Due reviews come first,
                     followed by new ayat up to your daily goal.
@@ -209,6 +259,11 @@ export function Hafazan() {
           </>
         )}
       </div>
+      {!session && (
+        <Link href="/family-hafazan" style={{ marginBottom: 12 }}>
+          Practise together · Family Hafazan
+        </Link>
+      )}
       <dialog ref={planner} aria-labelledby="plan-heading">
         <Planner
           key={opening}

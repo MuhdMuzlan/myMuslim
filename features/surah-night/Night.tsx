@@ -350,7 +350,7 @@ export function SurahNight({
                       ?.click()
                   }
                 >
-                  Sign in to join
+                  Members · Sign in to join
                 </button>
               ) : !group ? (
                 <Link href="#family-board">Create or join a circle ↓</Link>

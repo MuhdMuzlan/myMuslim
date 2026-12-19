@@ -1,0 +1,60 @@
+.dialog {
+  width: min(92vw, 440px);
+  max-height: 88dvh;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--text);
+  border-radius: 20px;
+  text-align: center;
+  padding: 20px;
+  overscroll-behavior: contain;
+}
+.dialog::backdrop {
+  background: #071d19a8;
+}
+.dialog header,
+.dialog section {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+.dialog button,
+.launch {
+  background: var(--primary-soft);
+  color: var(--primary-strong);
+  cursor: pointer;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  min-height: 44px;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 650;
+  display: inline-flex;
+  gap: 6px;
+  align-items: center;
+  justify-content: center;
+  padding: 6px 12px;
+  margin-block: 4px;
+}
+.dialog small {
+  color: var(--text-soft);
+  line-height: 1.6;
+}
+.dialog summary {
+  cursor: pointer;
+  line-height: 44px;
+}
+.dialog a {
+  color: var(--primary);
+  overflow-wrap: anywhere;
+}
+.dialog b {
+  font: 24px/2 var(--font-quran);
+}
+.dialog .arabic {
+  font: 46px/2 var(--font-quran);
+  margin: 18px 0;
+  overflow-wrap: anywhere;
+}

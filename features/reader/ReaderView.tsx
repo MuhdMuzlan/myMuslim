@@ -1,4 +1,5 @@
 "use client";
+import { Vocabulary } from "./vocabulary/Vocabulary";
 import ranges from "../family-circle/ranges.json";
 import Link from "next/link";
 import { useVoice, useRecording } from "../audio/hooks";
@@ -9,6 +10,9 @@ import { mark } from "../goals/model";
 import { read, write } from "@/features/account/storage";
 
 import {
+  Maximize,
+  Minimize,
+  PanelLeft,
   ArrowUpRight,
   BookOpen,
   Bookmark,
@@ -33,7 +37,9 @@ import {
   type ChapterSummary,
 } from "@/lib/quran";
 import styles from "./ReaderView.module.css";
-import { StudyLine, StudyTools, WordLesson } from "./study/Study";
+import { useRibbons, ribbons, type Ribbon } from "./useRibbons";
+import { useAwake } from "./useAwake";
+import { StudyStatus, StudyLine, StudyTools, WordLesson } from "./study/Study";
 import { useStudy, type Preferences } from "./study/useStudy";
 
 export type ReadingPosition = { chapter: number; verse: number };
@@ -47,7 +53,6 @@ type ReaderProps = {
   notify: (message: string) => void;
 };
 
-const BOOKMARKS_KEY = "quran-companion:bookmarks";
 const FONT_SIZE_KEY = "quran-companion:arabic-size";
 const MIN_SIZE = 26;
 const MAX_SIZE = 52;
@@ -92,7 +97,10 @@ export function ReaderView({
     english: true,
     edition: "ms.basmeih",
   });
-  const study = useStudy(selection.chapter, view);
+  const study = useStudy(
+    selection.chapter,
+    view.flow ? { ...view, english: false } : view,
+  );
   const [lesson, setLesson] = useState<{
     chapter: number;
     verse: number;
@@ -165,7 +173,39 @@ export function ReaderView({
   const [catalog, setCatalog] = useState<ChapterSummary[]>([
     defaultChapterSummary,
   ]);
-  const [bookmarks, setBookmarks] = useState<ReadingPosition[]>([]);
+  const { marks: bookmarks, change, error: bookmarkError } = useRibbons();
+  const [quiet, focus] = useState(false);
+  const [settings, options] = useState(false);
+  const prefs = useRef<HTMLDialogElement>(null);
+  useEffect(() => {
+    if (!settings) return;
+    const panel = prefs.current!;
+    const narrow = matchMedia("(max-width:1049px)");
+    function modal() {
+      panel.close();
+      if (narrow.matches) panel.showModal();
+      else panel.show();
+    }
+    modal();
+    narrow.addEventListener("change", modal);
+    return () => {
+      narrow.removeEventListener("change", modal);
+      panel.close();
+    };
+  }, [settings]);
+  const [rail, showRail] = useState(true);
+  const awakeFailed = useAwake(!!view.awake);
+  const flow = !!view.flow && !view.focus;
+  useEffect(() => {
+    function escape(e: KeyboardEvent) {
+      if (e.key === "Escape" && !document.querySelector("dialog:modal")) {
+        if (settings) options(false);
+        else focus(false);
+      }
+    }
+    window.addEventListener("keydown", escape);
+    return () => window.removeEventListener("keydown", escape);
+  }, [settings]);
   const [fontSize, setFontSize] = useState(36);
   const [chapterError, setChapterError] = useState<number | null>(null);
   const [catalogStatus, setCatalogStatus] = useState<
@@ -173,7 +213,9 @@ export function ReaderView({
   >("loading");
   const [chapterRetry, setChapterRetry] = useState(0);
   const [catalogRetry, setCatalogRetry] = useState(0);
-  const [picker, setPicker] = useState<"search" | "bookmarks" | null>(null);
+  const [picker, setPicker] = useState<"search" | "bookmarks" | "ayah" | null>(
+    null,
+  );
   const [query, setQuery] = useState("");
   const [pendingScroll, setPendingScroll] = useState<ReadingPosition | null>(
     (range ? !samePosition(selection, range.first) : selection.verse > 1)
@@ -188,23 +230,8 @@ export function ReaderView({
     currentChapter ?? catalog.find((item) => item.id === selection.chapter);
 
   useEffect(() => {
-    function syncBookmarks() {
+    function syncSize() {
       try {
-        const savedBookmarks: unknown = JSON.parse(read(BOOKMARKS_KEY) ?? "[]");
-        if (Array.isArray(savedBookmarks)) {
-          setBookmarks(
-            savedBookmarks.filter(
-              (item): item is ReadingPosition =>
-                item &&
-                Number.isInteger(item.chapter) &&
-                item.chapter >= 1 &&
-                item.chapter <= 114 &&
-                Number.isInteger(item.verse) &&
-                item.verse >= 1 &&
-                item.verse <= 286,
-            ),
-          );
-        }
         const savedSize = Number(read(FONT_SIZE_KEY));
         if (
           Number.isFinite(savedSize) &&
@@ -216,9 +243,9 @@ export function ReaderView({
         // The reader can still be used when storage is unavailable.
       }
     }
-    syncBookmarks();
-    window.addEventListener("profile-change", syncBookmarks);
-    return () => window.removeEventListener("profile-change", syncBookmarks);
+    syncSize();
+    window.addEventListener("profile-change", syncSize);
+    return () => window.removeEventListener("profile-change", syncSize);
   }, []);
 
   useEffect(() => {
@@ -286,7 +313,7 @@ export function ReaderView({
     if (picker === "search") searchRef.current?.focus();
   }, [picker]);
 
-  function openPicker(view: "search" | "bookmarks") {
+  function openPicker(view: "search" | "bookmarks" | "ayah") {
     setQuery("");
     setPicker(view);
   }
@@ -306,23 +333,15 @@ export function ReaderView({
   }
 
   function toggleBookmark(position: ReadingPosition) {
-    const saved = bookmarks.some((bookmark) =>
+    const saved = bookmarks.find((bookmark) =>
       samePosition(bookmark, position),
     );
-    const next = saved
-      ? bookmarks.filter((bookmark) => !samePosition(bookmark, position))
-      : [...bookmarks, position];
-    setBookmarks(next);
-    try {
-      write(BOOKMARKS_KEY, JSON.stringify(next));
-      notify(
-        saved
-          ? "Bookmark removed."
-          : `Ayah ${position.chapter}:${position.verse} bookmarked.`,
-      );
-    } catch {
-      notify("Bookmark updated for this visit. Device storage is unavailable.");
-    }
+    change(position, saved ? undefined : "Reading");
+    notify(
+      saved
+        ? "Bookmark removed."
+        : "Saved to bookmarks · " + position.chapter + ":" + position.verse,
+    );
   }
 
   function resize(step: number) {
@@ -335,6 +354,47 @@ export function ReaderView({
     }
   }
 
+  function actions(position: ReadingPosition, next?: ReadingPosition | null) {
+    const id = position.chapter + ":" + position.verse;
+    const done = journal.read.includes(id);
+    return (
+      <div className={styles.actions} dir="ltr">
+        <button onClick={() => listen(position.chapter, position.verse)}>
+          {playing === id ? "Pause" : "Listen"}
+        </button>
+        <Link
+          prefetch={false}
+          href={
+            (juz ? "/studio?mode=hafazan&chapter=" : "/hafazan?chapter=") +
+            position.chapter +
+            "&verse=" +
+            position.verse +
+            (juz ? "&juz=" + juz : "")
+          }
+        >
+          Hafazan
+        </Link>
+        <button
+          aria-pressed={done}
+          onClick={() => {
+            update((j) => mark(j, "read", [id], done));
+            if (!done)
+              onPositionChange(
+                view.focus ||
+                  !next ||
+                  !inside(next) ||
+                  next.chapter !== position.chapter
+                  ? position
+                  : next,
+              );
+          }}
+        >
+          {done ? "✓ Read" : "Mark read"}
+        </button>
+      </div>
+    );
+  }
+  const activeBookmark = bookmarks.some((m) => samePosition(m, selection));
   const search = normalizeSearch(query);
   const reference = search.match(/^(\d{1,3}):(\d{1,3})$/);
   const referredChapter =
@@ -373,68 +433,109 @@ export function ReaderView({
       : [];
 
   return (
-    <div className={`page reader-page ${styles.reader}`}>
-      <div className={"page-heading " + styles.title}>
-        <h1>{range ? "Juz " + juz : "Read the Quran"}</h1>
-        {!range && (
-          <Link
-            className={styles.book}
-            href={`/mushaf?at=${selection.chapter}:${selection.verse}`}
-          >
-            <BookOpen size={18} /> Full-page Mushaf
-          </Link>
-        )}
-        {range && (
-          <p>
-            <span role="status" style={{ overflowWrap: "anywhere" }}>
-              {familyStatus}
-            </span>{" "}
-            · Only you see your pin · <Link href={back}>View board</Link> ·{" "}
-            <Link href="/read">Full reader</Link>
-          </p>
-        )}
-        <p>
-          {journal.read.length}
-          {goals.read > 0 && " / " + goals.read} ayat read today ·{" "}
-          <Link href="/#quran">My goals</Link>
+    <div
+      className={`page reader-page ${styles.reader}`}
+      data-theme={view.theme ?? "paper"}
+      data-quiet={quiet}
+      data-rail={rail && !quiet}
+      data-panel={settings}
+    >
+      <h1 className={styles.sr}>{range ? "Juz " + juz : "Read the Quran"}</h1>
+      {range && (
+        <p role="status">
+          {familyStatus} · <Link href={back}>View board</Link> ·{" "}
+          <Link href="/read">Full reader</Link>
         </p>
-      </div>
-
-      <div className={styles.toolbar}>
-        <button
-          className={`selector-button ${styles.surahControl}`}
-          type="button"
-          aria-haspopup="dialog"
-          onClick={() => openPicker("search")}
-        >
-          <span>
-            <small>{range ? "Surahs in juz " + juz : "Choose surah"}</small>
-            <strong>{summary?.name ?? `Surah ${selection.chapter}`}</strong>
-          </span>
-          <ChevronDown size={18} aria-hidden="true" />
-        </button>
-        <div className={styles.tools}>
+      )}
+      <div className={styles.sticky}>
+        <div className={styles.toolbar}>
           <button
-            className="icon-button"
+            className={"icon-button " + styles.sideToggle}
+            aria-label="Surah sidebar"
+            aria-pressed={rail}
+            onClick={() => showRail(!rail)}
+          >
+            <PanelLeft size={19} />
+          </button>
+          <button
+            className={`selector-button ${styles.surahControl}`}
             type="button"
-            aria-label="Search surahs and ayat"
             aria-haspopup="dialog"
             onClick={() => openPicker("search")}
           >
-            <Search size={20} aria-hidden="true" />
+            <span>
+              <small>{range ? "Surahs in juz " + juz : "Choose surah"}</small>
+              <strong>{summary?.name ?? `Surah ${selection.chapter}`}</strong>
+            </span>
+            <ChevronDown size={18} aria-hidden="true" />
           </button>
-          <button
-            className="icon-button"
-            type="button"
-            aria-label="Open bookmarks"
-            aria-haspopup="dialog"
-            onClick={() => openPicker("bookmarks")}
-          >
-            <Bookmark size={20} aria-hidden="true" />
-          </button>
+          <div className={styles.tools}>
+            <button
+              className="icon-button"
+              type="button"
+              aria-label="Search surahs and ayat"
+              aria-haspopup="dialog"
+              onClick={() => openPicker("search")}
+            >
+              <Search size={20} aria-hidden="true" />
+            </button>
+            <button
+              className="icon-button"
+              type="button"
+              aria-label="Open bookmarks"
+              aria-haspopup="dialog"
+              onClick={() => openPicker("bookmarks")}
+            >
+              <Bookmark size={20} aria-hidden="true" />
+            </button>
+            <button
+              className="icon-button"
+              aria-label="Reading preferences"
+              aria-expanded={settings}
+              onClick={() => options(!settings)}
+            >
+              Aa
+            </button>
+            <button
+              className="icon-button"
+              aria-label={quiet ? "Exit focus" : "Focus reading"}
+              onClick={() => {
+                options(false);
+                focus(!quiet);
+              }}
+            >
+              {quiet ? <Minimize size={18} /> : <Maximize size={18} />}
+            </button>
+          </div>
         </div>
-      </div>
 
+        {!quiet && (
+          <div className={styles.modes}>
+            {(["Read", "One ayah", "Continuous"] as const).map((name, i) => (
+              <button
+                key={name}
+                aria-pressed={
+                  i === 0 ? !view.focus && !flow : i === 1 ? view.focus : flow
+                }
+                onClick={() => {
+                  setView({ ...view, focus: i === 1, flow: i === 2 });
+                  jumpTo(selection);
+                }}
+              >
+                {name}
+              </button>
+            ))}
+            {!range && (
+              <Link
+                aria-label="Full-page Mushaf"
+                href={`/mushaf?at=${selection.chapter}:${selection.verse}`}
+              >
+                <BookOpen size={15} /> Mushaf
+              </Link>
+            )}
+          </div>
+        )}
+      </div>
       <audio
         ref={audio}
         onTimeUpdate={(e) => {
@@ -456,333 +557,496 @@ export function ReaderView({
           if (e.currentTarget.paused) setPlaying("");
         }}
       />
-      <div className={styles.actions + " " + styles.options}>
-        <button
-          aria-pressed={view.focus}
-          onClick={() => {
-            setView({ ...view, focus: !view.focus });
-            jumpTo(selection);
-          }}
-        >
-          One ayah
-        </button>
-        <select
-          aria-label="Reciter"
-          className={styles.reciter}
-          value={voice}
-          onChange={(e) => {
-            audio.current?.pause();
-            setPlaying("");
-            changeVoice(Number(e.target.value));
-          }}
-        >
-          {voices.map((v, i) => (
-            <option key={v.code} value={i}>
-              {v.name}
-            </option>
-          ))}
-        </select>
-        <div
-          className={styles.fontControls}
-          role="group"
-          aria-label="Arabic text size"
-        >
-          <button
-            type="button"
-            aria-label="Decrease Arabic text size"
-            disabled={fontSize <= MIN_SIZE}
-            onClick={() => resize(-2)}
-          >
-            A−
-          </button>
-          <button
-            type="button"
-            aria-label="Increase Arabic text size"
-            disabled={fontSize >= MAX_SIZE}
-            onClick={() => resize(2)}
-          >
-            A+
-          </button>
-        </div>
-      </div>
-      <StudyTools view={view} save={setView} study={study} />
-      {lesson &&
-        lesson.chapter === selection.chapter &&
-        study.words.data?.[lesson.verse - 1] && (
-          <WordLesson
-            words={study.words.data[lesson.verse - 1]}
-            index={lesson.index}
-            reference={lesson.chapter + ":" + lesson.verse}
-            translation={translated(lesson.verse)}
-            language={study.edition === "ms.basmeih" ? "ms" : "en"}
-            tajwid={!!view.tajwid}
-            close={() => setLesson(undefined)}
-            listen={() => listen(lesson.chapter, lesson.verse)}
-          />
-        )}
-      {currentChapter ? (
-        <section aria-labelledby="reader-surah-heading">
-          <header className={styles.surahHeading}>
-            <div>
-              <p className="eyebrow">
-                Surah {currentChapter.id} ·{" "}
-                {range ? "Juz " + juz : currentChapter.verseCount + " ayat"}
-              </p>
-              <h2 id="reader-surah-heading">{currentChapter.name}</h2>
-              <p>{currentChapter.meaning}</p>
-            </div>
-            <span className={styles.surahArabic} lang="ar" dir="rtl">
-              {currentChapter.arabic}
-            </span>
-          </header>
 
-          <div className={styles.verses}>
-            {currentChapter.verses
+      <div className={styles.workspace}>
+        {rail && !quiet && (
+          <aside className={styles.rail} aria-label="Surah list">
+            <strong>Surahs</strong>
+            {catalog
               .filter(
-                (v) =>
-                  inside({ chapter: currentChapter.id, verse: v.number }) &&
-                  (!view.focus || v.number === selection.verse),
+                (item) =>
+                  !range ||
+                  (item.id >= range.first.chapter &&
+                    item.id <= range.last.chapter),
               )
-              .map((verse) => {
-                const id = currentChapter.id + ":" + verse.number;
-                const words = study.words.data?.[verse.number - 1];
-                const done = journal.read.includes(id);
-                const next =
-                  verse.number < currentChapter.verseCount
-                    ? { chapter: currentChapter.id, verse: verse.number + 1 }
-                    : currentChapter.id < 114
-                      ? { chapter: currentChapter.id + 1, verse: 1 }
-                      : null;
-                const previous =
-                  verse.number > 1
-                    ? { chapter: currentChapter.id, verse: verse.number - 1 }
-                    : currentChapter.id > 1
-                      ? {
-                          chapter: currentChapter.id - 1,
-                          verse: catalog[currentChapter.id - 2]?.verseCount,
-                        }
-                      : null;
-                const position = {
-                  chapter: currentChapter.id,
-                  verse: verse.number,
-                };
-                const saved = bookmarks.some((bookmark) =>
-                  samePosition(bookmark, position),
-                );
-                const isPosition = samePosition(selection, position);
-                return (
-                  <article
-                    key={verse.number}
-                    id={ayahId(position.chapter, position.verse)}
-                    className={`${styles.verse} ${isPosition ? styles.current : ""}`}
-                    aria-label={`Ayah ${verse.number}`}
-                    tabIndex={-1}
-                  >
-                    <div className={styles.ayahTools}>
-                      <span className={styles.verseNumber}>{verse.number}</span>
-                      <div className={styles.ayahActions}>
-                        <button
-                          className={"icon-button " + styles.pin}
-                          type="button"
-                          aria-label={
-                            isPosition
-                              ? `Ayah ${verse.number} is your reading position`
-                              : `Save reading position at ayah ${verse.number}`
-                          }
-                          title={
-                            isPosition
-                              ? "Current reading position"
-                              : "Save reading position here"
-                          }
-                          aria-pressed={isPosition}
-                          onClick={() => {
-                            if (onPositionChange(position))
-                              notify(
-                                `Reading position set to ayah ${position.chapter}:${position.verse}.`,
-                              );
-                          }}
-                        >
-                          <MapPin size={16} aria-hidden="true" />
-                          {isPosition ? "Here" : "Pin"}
-                        </button>
-                        <button
-                          className="icon-button"
-                          type="button"
-                          aria-label={`Listen and follow at ayah ${verse.number}`}
-                          title="Listen and follow"
-                          onClick={() => onKaraoke(position)}
-                        >
-                          <Headphones size={19} aria-hidden="true" />
-                        </button>
-                        <button
-                          className="icon-button"
-                          type="button"
-                          aria-label={
-                            saved
-                              ? `Remove bookmark from ayah ${verse.number}`
-                              : `Bookmark ayah ${verse.number}`
-                          }
-                          title={saved ? "Remove bookmark" : "Bookmark ayah"}
-                          aria-pressed={saved}
-                          onClick={() => toggleBookmark(position)}
-                        >
-                          {saved ? (
-                            <BookmarkCheck size={19} aria-hidden="true" />
-                          ) : (
-                            <Bookmark size={19} aria-hidden="true" />
-                          )}
-                        </button>
-                      </div>
-                    </div>
-                    <div className={styles.ayahText}>
-                      <p
-                        className={styles.arabic}
-                        lang="ar"
-                        dir="rtl"
-                        style={{ fontSize }}
-                      >
-                        {words ? (
-                          <StudyLine
-                            words={words}
-                            interactive={!!view.words}
-                            tajwid={!!view.tajwid}
-                            chapter={position.chapter}
-                            verse={position.verse}
-                            open={openWord}
-                          />
-                        ) : (
-                          verse.arabic
-                        )}
-                      </p>
-                      {view.english && translated(verse.number) && (
-                        <p
-                          className={styles.translation}
-                          lang={study.edition === "ms.basmeih" ? "ms" : "en"}
-                        >
-                          {translated(verse.number)}
-                        </p>
-                      )}
-                    </div>
-                    <div className={styles.actions}>
-                      <button
-                        onClick={() => listen(position.chapter, position.verse)}
-                      >
-                        {playing === id ? "Pause" : "Listen"}
-                      </button>
-                      <Link
-                        prefetch={false}
-                        href={
-                          "/studio?mode=hafazan&chapter=" +
-                          position.chapter +
-                          "&verse=" +
-                          position.verse +
-                          (juz ? "&juz=" + juz : "")
-                        }
-                      >
-                        Hafazan
-                      </Link>
-                      <button
-                        aria-pressed={done}
-                        onClick={() => {
-                          update((j) => mark(j, "read", [id], done));
-                          if (!done)
-                            onPositionChange(
-                              view.focus ||
-                                !next ||
-                                !inside(next) ||
-                                next.chapter !== position.chapter
-                                ? position
-                                : next,
-                            );
-                        }}
-                      >
-                        {done ? "✓ Read" : "Mark read"}
-                      </button>
-                    </div>
-                    {view.focus && (
-                      <div className={styles.actions}>
-                        <button
-                          disabled={!previous?.verse || !inside(previous)}
-                          onClick={() => previous && jumpTo(previous)}
-                        >
-                          ← Previous
-                        </button>
-                        <button
-                          disabled={!next || !inside(next)}
-                          onClick={() => next && jumpTo(next)}
-                        >
-                          Next →
-                        </button>
-                      </div>
-                    )}
-                  </article>
-                );
-              })}
-          </div>
-          {!view.focus && currentChapter.id < (range?.last.chapter ?? 114) && (
-            <div className={styles.actions}>
+              .map((item) => (
+                <button
+                  key={item.id}
+                  aria-current={
+                    item.id === selection.chapter ? "true" : undefined
+                  }
+                  onClick={() =>
+                    jumpTo(
+                      range && item.id === range.first.chapter
+                        ? range.first
+                        : { chapter: item.id, verse: 1 },
+                    )
+                  }
+                >
+                  <small>{item.id}</small>
+                  {item.name}
+                </button>
+              ))}
+          </aside>
+        )}
+        {settings && (
+          <dialog
+            ref={prefs}
+            onCancel={() => options(false)}
+            className={styles.panel}
+            aria-label="Reading preferences"
+          >
+            <div className={styles.panelHead}>
+              <strong>Reading preferences</strong>
               <button
-                onClick={() =>
-                  jumpTo({ chapter: currentChapter.id + 1, verse: 1 })
-                }
+                className="icon-button"
+                aria-label="Close preferences"
+                onClick={() => options(false)}
               >
-                Next surah →
+                <X size={20} />
               </button>
             </div>
-          )}
-          {range && (
-            <div className={styles.actions}>
-              <Link href={back}>
-                {currentChapter.id === range.last.chapter &&
-                (!view.focus || selection.verse === range.last.verse)
-                  ? "End of juz · Return to family circle"
-                  : "Back to family circle"}
-              </Link>
+            <div className={styles.actions + " " + styles.options}>
+              <span>Arabic · {fontSize}px</span>
+              <div
+                className={styles.fontControls}
+                role="group"
+                aria-label="Arabic text size"
+              >
+                <button
+                  type="button"
+                  aria-label="Decrease Arabic text size"
+                  disabled={fontSize <= MIN_SIZE}
+                  onClick={() => resize(-2)}
+                >
+                  A−
+                </button>
+                <button
+                  type="button"
+                  aria-label="Increase Arabic text size"
+                  disabled={fontSize >= MAX_SIZE}
+                  onClick={() => resize(2)}
+                >
+                  A+
+                </button>
+              </div>
             </div>
-          )}
-          <p className={styles.attribution}>
-            {view.english &&
-              (study.edition === "ms.basmeih"
-                ? "Terjemahan oleh Abdullah Muhammad Basmeih. "
-                : "English translation by " + translationName + ". ")}
-            {(view.tajwid || view.words) &&
-              "Tajwid and word data via Quran.com. "}
-            Ayah audio by {voices[voice].name} via{" "}
-            {recording?.url ? "MP3Quran" : "EveryAyah"}.
-          </p>
-        </section>
-      ) : chapterError === selection.chapter ? (
-        <div className={styles.empty}>
-          <p role="alert">
-            This surah could not be loaded. Check your connection and try again.
-          </p>
-          <div className={styles.retryActions}>
-            <button
-              className="secondary-button"
-              type="button"
-              onClick={() => setChapterRetry((attempt) => attempt + 1)}
-            >
-              Try again
-            </button>
-            <button
-              className="secondary-button"
-              type="button"
-              onClick={() =>
-                onPositionChange(
-                  range?.first ?? { chapter: defaultChapter.id, verse: 1 },
+
+            <label>
+              Arabic type
+              <select
+                value={view.script ?? "quran"}
+                onChange={(e) =>
+                  setView({
+                    ...view,
+                    script: e.target.value === "system" ? "system" : "quran",
+                  })
+                }
+              >
+                <option value="quran">Amiri Quran</option>
+                <option value="system">System serif</option>
+              </select>
+            </label>
+            <label>
+              Line spacing
+              <select
+                value={view.spacing ?? 2.1}
+                onChange={(e) =>
+                  setView({ ...view, spacing: Number(e.target.value) })
+                }
+              >
+                <option value="1.9">Compact</option>
+                <option value="2.1">Regular</option>
+                <option value="2.5">Spacious</option>
+              </select>
+            </label>
+            <label>
+              Theme
+              <select
+                value={view.theme ?? "paper"}
+                onChange={(e) =>
+                  setView({
+                    ...view,
+                    theme: e.target.value as Preferences["theme"],
+                  })
+                }
+              >
+                {["paper", "white", "night", "black"].map((v, i) => (
+                  <option key={v} value={v}>
+                    {["Cream", "White", "Night", "Black"][i]}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label>
+              Reciter{" "}
+              <select
+                aria-label="Reciter"
+                className={styles.reciter}
+                value={voice}
+                onChange={(e) => {
+                  audio.current?.pause();
+                  setPlaying("");
+                  changeVoice(Number(e.target.value));
+                }}
+              >
+                {voices.map((v, i) => (
+                  <option key={v.code} value={i}>
+                    {v.name}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label>
+              Translation size · {view.translationSize ?? 17}px
+              <input
+                type="range"
+                min={14}
+                max={28}
+                value={view.translationSize ?? 17}
+                onChange={(e) =>
+                  setView({ ...view, translationSize: Number(e.target.value) })
+                }
+              />
+            </label>
+            <Vocabulary />
+            <StudyTools
+              view={flow ? { ...view, english: false } : view}
+              save={(v) =>
+                setView(
+                  flow && !v.english
+                    ? { ...v, english: view.english }
+                    : { ...v, flow: false },
                 )
               }
-            >
-              {range ? "Back to start of juz" : "Read Al-Fatihah"}
+              study={study}
+            />
+            {flow && (
+              <small>
+                Continuous mode shows Arabic only. Switch to Read to see
+                translations.
+              </small>
+            )}
+            <label>
+              <input
+                type="checkbox"
+                checked={!!view.awake}
+                onChange={(e) => setView({ ...view, awake: e.target.checked })}
+              />{" "}
+              Keep screen awake
+            </label>
+            <button className={styles.apply} onClick={() => options(false)}>
+              Done
             </button>
-          </div>
-        </div>
-      ) : (
-        <div className={styles.empty} role="status">
-          Loading surah…
-        </div>
-      )}
+          </dialog>
+        )}
+        <div className={styles.column}>
+          {awakeFailed && (
+            <p role="status">This browser couldn’t keep the screen awake.</p>
+          )}
+          {bookmarkError && (
+            <p role="alert">Bookmarks may only last for this visit.</p>
+          )}
+          <StudyStatus study={study} />
+          {lesson &&
+            lesson.chapter === selection.chapter &&
+            study.words.data?.[lesson.verse - 1] && (
+              <WordLesson
+                words={study.words.data[lesson.verse - 1]}
+                index={lesson.index}
+                reference={lesson.chapter + ":" + lesson.verse}
+                translation={translated(lesson.verse)}
+                language={study.edition === "ms.basmeih" ? "ms" : "en"}
+                tajwid={!!view.tajwid}
+                close={() => setLesson(undefined)}
+                listen={() => listen(lesson.chapter, lesson.verse)}
+              />
+            )}
+          {currentChapter ? (
+            <section aria-labelledby="reader-surah-heading">
+              <header className={styles.surahHeading}>
+                <div>
+                  <p className="eyebrow">
+                    Surah {currentChapter.id} ·{" "}
+                    {range ? "Juz " + juz : currentChapter.verseCount + " ayat"}
+                  </p>
+                  <h2 id="reader-surah-heading">{currentChapter.name}</h2>
+                  <p>
+                    <Link href="/#quran">
+                      {journal.read.length}
+                      {goals.read > 0 ? " / " + goals.read : ""} read today
+                    </Link>
+                  </p>
+                </div>
+                <span className={styles.surahArabic} lang="ar" dir="rtl">
+                  {currentChapter.arabic}
+                </span>
+              </header>
 
+              <div
+                className={flow ? styles.flow : styles.verses}
+                dir={flow ? "rtl" : undefined}
+              >
+                {currentChapter.verses
+                  .filter(
+                    (v) =>
+                      inside({ chapter: currentChapter.id, verse: v.number }) &&
+                      (!view.focus || v.number === selection.verse),
+                  )
+                  .map((verse) => {
+                    const words = study.words.data?.[verse.number - 1];
+
+                    const next =
+                      verse.number < currentChapter.verseCount
+                        ? {
+                            chapter: currentChapter.id,
+                            verse: verse.number + 1,
+                          }
+                        : currentChapter.id < 114
+                          ? { chapter: currentChapter.id + 1, verse: 1 }
+                          : null;
+                    const previous =
+                      verse.number > 1
+                        ? {
+                            chapter: currentChapter.id,
+                            verse: verse.number - 1,
+                          }
+                        : currentChapter.id > 1
+                          ? {
+                              chapter: currentChapter.id - 1,
+                              verse: catalog[currentChapter.id - 2]?.verseCount,
+                            }
+                          : null;
+                    const position = {
+                      chapter: currentChapter.id,
+                      verse: verse.number,
+                    };
+                    const saved = bookmarks.find((bookmark) =>
+                      samePosition(bookmark, position),
+                    );
+                    const isPosition = samePosition(selection, position);
+                    return (
+                      <article
+                        key={verse.number}
+                        id={ayahId(position.chapter, position.verse)}
+                        className={`${styles.verse} ${isPosition ? styles.current : ""}`}
+                        aria-label={`Ayah ${verse.number}`}
+                        tabIndex={-1}
+                      >
+                        {!flow && (
+                          <div className={styles.ayahTools} dir="ltr">
+                            <span className={styles.verseNumber}>
+                              {verse.number}
+                            </span>
+                            <div className={styles.ayahActions}>
+                              <button
+                                className={"icon-button " + styles.pin}
+                                type="button"
+                                aria-label={
+                                  isPosition
+                                    ? `Ayah ${verse.number} is your reading position`
+                                    : `Save reading position at ayah ${verse.number}`
+                                }
+                                title={
+                                  isPosition
+                                    ? "Current reading position"
+                                    : "Save reading position here"
+                                }
+                                aria-pressed={isPosition}
+                                onClick={() => {
+                                  if (onPositionChange(position))
+                                    notify(
+                                      `Reading position set to ayah ${position.chapter}:${position.verse}.`,
+                                    );
+                                }}
+                              >
+                                <MapPin size={16} aria-hidden="true" />
+                                {isPosition ? "Here" : "Pin"}
+                              </button>
+                              <button
+                                className="icon-button"
+                                type="button"
+                                aria-label={`Listen and follow at ayah ${verse.number}`}
+                                title="Listen and follow"
+                                onClick={() => onKaraoke(position)}
+                              >
+                                <Headphones size={19} aria-hidden="true" />
+                              </button>
+                              <button
+                                className="icon-button"
+                                type="button"
+                                aria-label={
+                                  saved
+                                    ? `Remove bookmark from ayah ${verse.number}`
+                                    : `Bookmark ayah ${verse.number}`
+                                }
+                                title={
+                                  saved ? "Remove bookmark" : "Bookmark ayah"
+                                }
+                                style={
+                                  saved
+                                    ? {
+                                        color:
+                                          ribbons[saved.ribbon ?? "Reading"],
+                                      }
+                                    : undefined
+                                }
+                                aria-pressed={!!saved}
+                                onClick={() => toggleBookmark(position)}
+                              >
+                                {saved ? (
+                                  <BookmarkCheck size={19} aria-hidden="true" />
+                                ) : (
+                                  <Bookmark size={19} aria-hidden="true" />
+                                )}
+                              </button>
+                            </div>
+                          </div>
+                        )}{" "}
+                        <div className={styles.ayahText}>
+                          <p
+                            className={styles.arabic}
+                            lang="ar"
+                            dir="rtl"
+                            style={{
+                              fontSize,
+                              lineHeight: view.spacing ?? 2.1,
+                              fontFamily:
+                                view.script === "system" ? "serif" : undefined,
+                            }}
+                          >
+                            {words ? (
+                              <StudyLine
+                                words={words}
+                                interactive={!!view.words}
+                                inline={!!view.inline && !!view.words}
+                                tajwid={!!view.tajwid}
+                                chapter={position.chapter}
+                                verse={position.verse}
+                                open={openWord}
+                              />
+                            ) : (
+                              verse.arabic
+                            )}
+                            {flow && (
+                              <button
+                                title="Set reading position and open ayah actions"
+                                aria-haspopup="dialog"
+                                className={styles.number}
+                                aria-label={"Select ayah " + verse.number}
+                                aria-pressed={isPosition}
+                                onClick={() => {
+                                  onPositionChange(position);
+                                  openPicker("ayah");
+                                }}
+                              >
+                                {verse.number.toLocaleString("ar-EG")}
+                              </button>
+                            )}
+                          </p>
+                          {!flow &&
+                            view.english &&
+                            translated(verse.number) && (
+                              <p
+                                className={styles.translation}
+                                style={{ fontSize: view.translationSize ?? 17 }}
+                                lang={
+                                  study.edition === "ms.basmeih" ? "ms" : "en"
+                                }
+                              >
+                                {translated(verse.number)}
+                              </p>
+                            )}
+                        </div>
+                        {!flow && actions(position, next)}
+                        {view.focus && (
+                          <div className={styles.actions}>
+                            <button
+                              disabled={!previous?.verse || !inside(previous)}
+                              onClick={() => previous && jumpTo(previous)}
+                            >
+                              ← Previous
+                            </button>
+                            <button
+                              disabled={!next || !inside(next)}
+                              onClick={() => next && jumpTo(next)}
+                            >
+                              Next →
+                            </button>
+                          </div>
+                        )}
+                      </article>
+                    );
+                  })}
+              </div>
+              {!view.focus &&
+                currentChapter.id < (range?.last.chapter ?? 114) && (
+                  <div className={styles.actions}>
+                    <button
+                      onClick={() =>
+                        jumpTo({ chapter: currentChapter.id + 1, verse: 1 })
+                      }
+                    >
+                      Next surah →
+                    </button>
+                  </div>
+                )}
+              {range && (
+                <div className={styles.actions}>
+                  <Link href={back}>
+                    {currentChapter.id === range.last.chapter &&
+                    (!view.focus || selection.verse === range.last.verse)
+                      ? "End of juz · Return to family circle"
+                      : "Back to family circle"}
+                  </Link>
+                </div>
+              )}
+              <p className={styles.attribution}>
+                {!flow &&
+                  view.english &&
+                  (study.edition === "ms.basmeih"
+                    ? "Terjemahan oleh Abdullah Muhammad Basmeih. "
+                    : "English translation by " + translationName + ". ")}
+                {(view.tajwid || view.words) &&
+                  "Tajwid and word data via Quran.com. "}
+                Ayah audio by {voices[voice].name} via{" "}
+                {recording?.url ? "MP3Quran" : "EveryAyah"}.
+              </p>
+            </section>
+          ) : chapterError === selection.chapter ? (
+            <div className={styles.empty}>
+              <p role="alert">
+                This surah could not be loaded. Check your connection and try
+                again.
+              </p>
+              <div className={styles.retryActions}>
+                <button
+                  className="secondary-button"
+                  type="button"
+                  onClick={() => setChapterRetry((attempt) => attempt + 1)}
+                >
+                  Try again
+                </button>
+                <button
+                  className="secondary-button"
+                  type="button"
+                  onClick={() =>
+                    onPositionChange(
+                      range?.first ?? { chapter: defaultChapter.id, verse: 1 },
+                    )
+                  }
+                >
+                  {range ? "Back to start of juz" : "Read Al-Fatihah"}
+                </button>
+              </div>
+            </div>
+          ) : (
+            <div className={styles.empty} role="status">
+              Loading surah…
+            </div>
+          )}
+        </div>
+      </div>
       <dialog
         className={styles.dialog}
         ref={dialogRef}
@@ -791,7 +1055,11 @@ export function ReaderView({
       >
         <div className={styles.dialogHead}>
           <h2 id="reader-dialog-heading">
-            {picker === "bookmarks" ? "Bookmarks" : "Find a surah or ayah"}
+            {picker === "ayah"
+              ? "Ayah " + selection.chapter + ":" + selection.verse
+              : picker === "bookmarks"
+                ? "Bookmarks"
+                : "Find a surah or ayah"}
           </h2>
           <button
             className="icon-button"
@@ -803,7 +1071,28 @@ export function ReaderView({
           </button>
         </div>
 
-        {picker === "bookmarks" ? (
+        {picker === "ayah" ? (
+          <div className={styles.dialogContent}>
+            <p>Current reading position</p>
+            {actions(selection)}
+            <div className={styles.actions}>
+              <button
+                aria-pressed={activeBookmark}
+                onClick={() => toggleBookmark(selection)}
+              >
+                {activeBookmark ? "Remove bookmark" : "Bookmark ayah"}
+              </button>
+              <button
+                onClick={() => {
+                  setView({ ...view, flow: false, focus: true });
+                  jumpTo(selection);
+                }}
+              >
+                Study this ayah
+              </button>
+            </div>
+          </div>
+        ) : picker === "bookmarks" ? (
           <div className={styles.dialogContent}>
             {bookmarks.length ? (
               <ul className={styles.results}>
@@ -813,6 +1102,41 @@ export function ReaderView({
                   );
                   return (
                     <li key={`${bookmark.chapter}:${bookmark.verse}`}>
+                      <div className={styles.tag}>
+                        <select
+                          aria-label={
+                            "Bookmark category " +
+                            bookmark.chapter +
+                            ":" +
+                            bookmark.verse
+                          }
+                          style={{
+                            borderLeft:
+                              "5px solid " +
+                              ribbons[bookmark.ribbon ?? "Reading"],
+                          }}
+                          value={bookmark.ribbon ?? "Reading"}
+                          onChange={(e) =>
+                            change(bookmark, e.target.value as Ribbon)
+                          }
+                        >
+                          {Object.keys(ribbons).map((r) => (
+                            <option key={r}>{r}</option>
+                          ))}
+                        </select>
+                        <button
+                          type="button"
+                          aria-label={
+                            "Remove bookmark " +
+                            bookmark.chapter +
+                            ":" +
+                            bookmark.verse
+                          }
+                          onClick={() => change(bookmark)}
+                        >
+                          Remove
+                        </button>
+                      </div>
                       {!inside(bookmark) ? (
                         <Link
                           href={

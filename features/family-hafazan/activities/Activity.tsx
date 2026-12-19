@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { label, useAyah } from "../../hafazan/ayah";
 import {
   modes,
@@ -32,6 +32,13 @@ function Turn({ game, save }: Props) {
   const submit = (result: Result["rating"]) => save(rate(game, result));
   return (
     <>
+      {step === "handoff" && round.index > 0 && (
+        <small role="status">
+          {["help", "assisted"].includes(game.history.at(-1)?.rating ?? "")
+            ? "Saved for review"
+            : "Turn saved"}
+        </small>
+      )}
       <div className={s.hero}>
         <small>{label(id)}</small>
         <h2>
@@ -105,43 +112,50 @@ function Turn({ game, save }: Props) {
                 </div>
               </>
             )}
-            {step === "coach" && (
-              <button className={s.primary} onClick={() => set("recite")}>
-                Hide and pass to {person}
-              </button>
-            )}
-            {step === "check" &&
-              (read ? (
-                <button className={s.primary} onClick={() => submit("read")}>
-                  {end ? "Finish reading" : "Read · Next turn"}
+            <div className={s.dock}>
+              {step === "coach" && (
+                <button className={s.primary} onClick={() => set("recite")}>
+                  Hide and pass to {person}
                 </button>
-              ) : (
-                <>
-                  <p>
-                    Check together. {hint ? "A hint was used. " : ""}“Practise
-                    again” saves this ayah for {person}’s review.
-                  </p>
-                  <div className={s.row}>
-                    <button
-                      onClick={() => {
-                        show(0);
-                        set("recite");
-                      }}
-                    >
-                      Hide and retry
-                    </button>
-                    <button onClick={() => submit("help")}>
-                      Practise again
-                    </button>
-                    <button
-                      className={s.primary}
-                      onClick={() => submit("solo")}
-                    >
-                      Remembered
-                    </button>
-                  </div>
-                </>
-              ))}
+              )}
+              {step === "check" &&
+                (read ? (
+                  <button className={s.primary} onClick={() => submit("read")}>
+                    {end ? "Finish reading" : "Read · Next turn"}
+                  </button>
+                ) : (
+                  <>
+                    <p>
+                      {hint
+                        ? "A hint was used. Retry without hints for independent recall."
+                        : "With help and Practise again both save this ayah for review."}
+                    </p>
+                    <div className={s.row}>
+                      <button
+                        onClick={() => {
+                          show(0);
+                          set("recite");
+                        }}
+                      >
+                        Hide and retry
+                      </button>
+                      <button onClick={() => submit("help")}>
+                        Practise again
+                      </button>
+                      <button onClick={() => submit("assisted")}>
+                        With help
+                      </button>
+                      <button
+                        disabled={hint > 0}
+                        className={s.primary}
+                        onClick={() => submit("solo")}
+                      >
+                        Remembered
+                      </button>
+                    </div>
+                  </>
+                ))}
+            </div>
           </>
         ))}
     </>
@@ -149,11 +163,14 @@ function Turn({ game, save }: Props) {
 }
 
 export function Activity({ game, save, pause }: Props & { pause: () => void }) {
+  useEffect(() => {
+    document.querySelectorAll("audio").forEach((a) => a.pause());
+  }, []);
   const r = game.round!;
   const complete = r.index === r.turns.length;
   const night = evenings(game.settings)[game.day];
   return (
-    <section className={s.card}>
+    <section className={s.card + " " + s.session} aria-label="Family Hafazan">
       <div className={s.row}>
         <strong>{r.review ? "Family review" : modes[r.mode].name}</strong>
         <button onClick={pause}>Pause session</button>

@@ -2,7 +2,9 @@ import { useState, Fragment, useRef, useEffect } from "react";
 import { loadArabic } from "@/lib/quran";
 import { chapterCatalog } from "@/lib/quran-data.json";
 import { useAyah, label } from "../ayah";
-import { differences, closestWording } from "./differences";
+import { Recite } from "../revision/Recite";
+import { useAccount } from "../../account/Session";
+import { differences, closestWording, makeQuiz } from "./differences";
 import s from "../Hafazan.module.css";
 
 const pairs = [
@@ -20,6 +22,45 @@ export function Compare({
   start: (ids: string[]) => void;
   seed: string;
 }) {
+  const { profile } = useAccount();
+  const storage = "myMuslim:mutasyabihat:" + (profile?.id ?? "guest");
+  const [saved, keep] = useState<string[][]>([]);
+  const [storageError, storageWarn] = useState(false);
+  const [quiz, ask] = useState<ReturnType<typeof makeQuiz>>();
+  const [sync, link] = useState(true);
+  const panes = useRef<(HTMLParagraphElement | null)[]>([]);
+  useEffect(() => {
+    try {
+      const list = JSON.parse(localStorage.getItem(storage) ?? "[]");
+      if (Array.isArray(list))
+        keep(
+          list.filter(
+            (p) =>
+              Array.isArray(p) &&
+              p.length === 2 &&
+              p[0] !== p[1] &&
+              p.every((id) => {
+                if (typeof id !== "string" || !/^\d+:\d+$/.test(id))
+                  return false;
+                const [c, n] = id.split(":").map(Number);
+                return n >= 1 && chapterCatalog[c - 1]?.verseCount >= n;
+              }),
+          ),
+        );
+    } catch {
+      storageWarn(true);
+    }
+  }, [storage]);
+  function remember(ids: string[], remove = false) {
+    const clean = saved.filter((p) => !p.every((id) => ids.includes(id)));
+    const next = remove ? clean : [ids.slice(0, 2), ...clean];
+    keep(next);
+    try {
+      localStorage.setItem(storage, JSON.stringify(next));
+    } catch {
+      storageWarn(true);
+    }
+  }
   const [pair, setPair] = useState(pairs[0].slice(0, 2));
   const [custom, setCustom] = useState(false);
   const [finding, find] = useState(false);
@@ -39,9 +80,58 @@ export function Compare({
     setPair(ids);
     hide(false);
   }
+  const isSaved = saved.some((p) => p.every((id) => pair.includes(id)));
+  if (quiz)
+    return (
+      <Quiz
+        questions={quiz}
+        save={remember}
+        error={storageError}
+        close={() => ask(undefined)}
+        retry={(list) => ask(makeQuiz(list))}
+        practise={start}
+      />
+    );
   return (
     <section className={s.panel}>
-      <h2>Similar ayat</h2>
+      <h2>Mutasyabihat · Similar ayat</h2>
+      <div className={s.row}>
+        <button className={s.primary} onClick={() => ask(makeQuiz(pairs))}>
+          Mixed quiz · {pairs.length}
+        </button>
+        {saved.length > 0 && (
+          <button onClick={() => ask(makeQuiz(saved))}>
+            Quiz saved · {saved.length}
+          </button>
+        )}
+      </div>
+      {storageError && (
+        <small role="alert">Saved pairs may only last this visit.</small>
+      )}
+      {saved.length > 0 && (
+        <label>
+          Saved pairs on this device
+          <select
+            value=""
+            onChange={(e) => {
+              pending.current?.abort();
+              wait(false);
+              find(false);
+              setCustom(true);
+              choose(saved[Number(e.target.value)]);
+            }}
+          >
+            <option value="" disabled>
+              Open saved pair
+            </option>
+            {saved.map((p, i) => (
+              <option key={i} value={i}>
+                {p.join(" & ")}
+              </option>
+            ))}
+          </select>
+        </label>
+      )}
       <p>Compare the highlighted words, then hide them and recite both ayat.</p>
       <label>
         Comparison
@@ -133,6 +223,7 @@ export function Compare({
       )}
       {custom && (
         <form
+          key={pair.join(",")}
           className={s.fields}
           onSubmit={(e) => {
             e.preventDefault();
@@ -182,11 +273,50 @@ export function Compare({
         <p role="status">Opening ayat…</p>
       ) : (
         <>
+          <div className={s.row}>
+            <button
+              disabled={!isSaved && !changed}
+              aria-pressed={isSaved}
+              onClick={() => remember(pair, isSaved)}
+            >
+              {isSaved ? "Remove saved pair" : "Save pair"}
+            </button>
+            {changed && (
+              <button aria-pressed={hidden} onClick={() => hide(!hidden)}>
+                {hidden ? "Show differences" : "Hide differences"}
+              </button>
+            )}
+          </div>
+          <Recite ids={pair} />
+          {Math.max(...words.map((w) => w.length)) > 15 && (
+            <button aria-pressed={sync} onClick={() => link(!sync)}>
+              Linked scrolling · {sync ? "On" : "Off"}
+            </button>
+          )}
           <div className={s.pair}>
             {pair.map((id, k) => (
               <article key={id}>
                 <strong>{label(id)}</strong>
-                <p className={s.arabic} lang="ar" dir="rtl">
+                <p
+                  ref={(el) => {
+                    panes.current[k] = el;
+                  }}
+                  className={s.arabic}
+                  lang="ar"
+                  dir="rtl"
+                  tabIndex={0}
+                  onScroll={(event) => {
+                    const el = event.currentTarget,
+                      other = panes.current[1 - k];
+                    if (!sync || !other || el.scrollHeight <= el.clientHeight)
+                      return;
+                    const top =
+                      (el.scrollTop / (el.scrollHeight - el.clientHeight)) *
+                      (other.scrollHeight - other.clientHeight);
+                    if (Math.abs(top - other.scrollTop) > 1)
+                      other.scrollTop = top;
+                  }}
+                >
                   {words[k].map((w, i) => (
                     <Fragment key={i}>
                       {i > 0 && " "}
@@ -214,11 +344,9 @@ export function Compare({
               : "The words match when vowel and recitation marks are ignored."}
           </small>
           <div className={s.row}>
-            {changed && (
-              <button aria-pressed={hidden} onClick={() => hide(!hidden)}>
-                {hidden ? "Show differences" : "Hide differences"}
-              </button>
-            )}
+            <button disabled={!changed} onClick={() => ask(makeQuiz([pair]))}>
+              Quiz this pair
+            </button>
             <button className={s.primary} onClick={() => start(pair)}>
               Practise both
             </button>
@@ -226,5 +354,202 @@ export function Compare({
         </>
       )}
     </section>
+  );
+}
+
+function Quiz({
+  questions,
+  close,
+  save,
+  retry,
+  practise,
+  error,
+}: {
+  questions: ReturnType<typeof makeQuiz>;
+  close: () => void;
+  save: (ids: string[]) => void;
+  retry: (pairs: string[][]) => void;
+  practise: (ids: string[]) => void;
+  error: boolean;
+}) {
+  const [at, next] = useState(0);
+  const [picked, answer] = useState<number>();
+  const [misses, miss] = useState<string[][]>([]);
+  const question = questions[at];
+  const top = useRef<HTMLElement>(null);
+  useEffect(() => {
+    top.current?.scrollIntoView({ block: "start" });
+  }, [at]);
+  return (
+    <section ref={top} className={s.panel}>
+      <div className={s.row}>
+        <strong>Mutasyabihat quiz</strong>
+        <button onClick={close}>Back to pairs</button>
+      </div>
+      {question ? (
+        <>
+          <small>
+            Question {at + 1} of {questions.length} · Match the Arabic to its
+            reference
+          </small>
+          <progress
+            max={questions.length}
+            value={at + (picked === undefined ? 0 : 1)}
+            aria-label="Quiz progress"
+          />
+          <Question
+            key={at}
+            question={question}
+            picked={picked}
+            pick={(choice) => {
+              if (picked !== undefined) return;
+              answer(choice);
+              if (choice !== question.answer) {
+                save(question.pair);
+                miss([...misses, question.pair]);
+              }
+            }}
+          />
+          {picked !== undefined && (
+            <button
+              className={s.primary}
+              onClick={() => {
+                answer(undefined);
+                next(at + 1);
+              }}
+            >
+              {at + 1 === questions.length ? "See results" : "Next question"}
+            </button>
+          )}
+        </>
+      ) : (
+        <>
+          <h2>
+            {questions.length - misses.length} of {questions.length} correct
+          </h2>
+          <p>
+            Quiz answers do not change your Hafazan ratings.{" "}
+            {misses.length > 0 && "Pairs to revisit are saved on this device."}
+          </p>
+          {misses.length > 0 && (
+            <>
+              <button
+                className={s.primary}
+                onClick={() => {
+                  next(0);
+                  miss([]);
+                  retry(misses);
+                }}
+              >
+                Retry missed pairs
+              </button>
+              {misses.map((p) => (
+                <button key={p.join()} onClick={() => practise(p)}>
+                  Practise {p.join(" & ")}
+                </button>
+              ))}
+            </>
+          )}
+          <button
+            onClick={() => {
+              next(0);
+              miss([]);
+              retry(questions.map((q) => q.pair));
+            }}
+          >
+            Shuffle and retry
+          </button>
+        </>
+      )}
+      {error && (
+        <p role="alert">
+          Pair storage unavailable. Review these before leaving.
+        </p>
+      )}
+    </section>
+  );
+}
+function Question({
+  question,
+  picked,
+  pick,
+}: {
+  question: ReturnType<typeof makeQuiz>[number];
+  picked?: number;
+  pick: (choice: number) => void;
+}) {
+  const { pair, answer } = question;
+  const a = useAyah(pair[answer]),
+    b = useAyah(pair[1 - answer]);
+  if (a.failed || b.failed)
+    return (
+      <div role="alert">
+        Could not load both ayat.{" "}
+        <button
+          onClick={() => {
+            a.retry();
+            b.retry();
+          }}
+        >
+          Retry
+        </button>
+      </div>
+    );
+  if (!a.verse || !b.verse) return <p role="status">Opening question…</p>;
+  const words = [a.verse, b.verse].map((v) => v.words.map((w) => w.text));
+  const masks = differences(words[0], words[1]);
+  const changed = masks.some((m) => m.some(Boolean));
+  if (!changed)
+    return (
+      <p>
+        The wording is identical for this comparison. Return to pairs and choose
+        another example.
+      </p>
+    );
+  return (
+    <>
+      <div className={s.prompt}>
+        <p className={s.arabic} dir="rtl" lang="ar">
+          {picked === undefined
+            ? a.verse.arabic
+            : words[0].map((word, i) => (
+                <Fragment key={i}>
+                  {" "}
+                  {masks[0][i] ? <mark>{word}</mark> : word}
+                </Fragment>
+              ))}
+        </p>
+      </div>
+      <div className={s.choices}>
+        {pair.map((id, i) => (
+          <button
+            key={id}
+            aria-pressed={picked === i}
+            disabled={picked !== undefined}
+            onClick={() => pick(i)}
+          >
+            {label(id)}
+          </button>
+        ))}
+      </div>
+      {picked !== undefined && (
+        <>
+          <strong role="status">
+            {picked === answer ? "Correct" : "Saved for review"} ·{" "}
+            {label(pair[answer])}
+          </strong>
+          <small>Compare with {label(pair[1 - answer])}</small>
+          <p className={s.arabic} dir="rtl" lang="ar">
+            {words[1].map((word, i) => (
+              <Fragment key={i}>
+                {" "}
+                {masks[1][i] ? <mark>{word}</mark> : word}
+              </Fragment>
+            ))}
+          </p>
+          <Recite ids={[pair[answer], pair[1 - answer]]} />
+        </>
+      )}
+    </>
   );
 }

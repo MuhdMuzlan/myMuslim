@@ -1,6 +1,8 @@
 import { useState } from "react";
 import { chapterCatalog } from "@/lib/quran-data.json";
 import {
+  begin,
+  initial,
   plans,
   modes,
   evenings,
@@ -67,6 +69,38 @@ export function Setup({
         save({ settings: parsed.data, players, day: 0, history: [] });
       }}
     >
+      {!current &&
+        seed === initial &&
+        spec === seed &&
+        count === 2 &&
+        !names.length && (
+          <div className={s.hero}>
+            <small>Quick start · 2 readers</small>
+            <h2>Al-Ikhlas together</h2>
+            <p>
+              Take turns reading four ayat. Start the three-surah plan with
+              Reader 1 and Reader 2.
+            </p>
+            <button
+              type="button"
+              onClick={() =>
+                save(
+                  begin(
+                    {
+                      players: ["Reader 1", "Reader 2"],
+                      settings: initial,
+                      day: 0,
+                      history: [],
+                    },
+                    "read",
+                  ),
+                )
+              }
+            >
+              Start reading together
+            </button>
+          </div>
+        )}
       <h2>Choose a family plan</h2>
       <div className={s.choices}>
         {(Object.keys(plans) as Kind[]).map((kind) => (

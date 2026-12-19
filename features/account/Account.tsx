@@ -4,7 +4,7 @@ import { useAccount } from "./Session";
 import { api, guestEntries } from "./storage";
 import { disable, useAlerts } from "../notifications/Notifications";
 export function Account() {
-  const { profile, configured, emailEnabled } = useAccount();
+  const { profile, configured, emailEnabled, registrationOpen } = useAccount();
   const alerts = useAlerts();
   const [mode, setMode] = useState("Sign in");
   const [message, set] = useState("");
@@ -240,15 +240,23 @@ export function Account() {
               Sync progress across devices. You can import guest data after
               signing in.
             </p>
+            {!registrationOpen && (
+              <p>
+                Registration is closed. Guests can read, practise and use Family
+                Hafazan on this device. Existing members can sign in below.
+              </p>
+            )}
             {!reset && form}
-            <button
-              onClick={() => {
-                setMode(mode === "Sign in" ? "Create account" : "Sign in");
-                set("");
-              }}
-            >
-              {mode === "Sign in" ? "Create account" : "Back to sign in"}
-            </button>
+            {registrationOpen && (
+              <button
+                onClick={() => {
+                  setMode(mode === "Sign in" ? "Create account" : "Sign in");
+                  set("");
+                }}
+              >
+                {mode === "Sign in" ? "Create account" : "Back to sign in"}
+              </button>
+            )}
             {emailEnabled && (
               <button onClick={() => setMode("Request reset")}>
                 Forgot password?

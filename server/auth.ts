@@ -71,3 +71,9 @@ export function auth() {
   return (singleton ??= makeAuth());
 }
 export const emailEnabled = mail;
+export const registrationOpen =
+  configured &&
+  (mail ||
+    ["localhost", "127.0.0.1"].includes(
+      new URL(process.env.BETTER_AUTH_URL!).hostname,
+    ));

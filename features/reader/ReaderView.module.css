@@ -1,16 +1,19 @@
 .reciter {
-  min-height:44px;
-  max-width:100%;
-  min-width:0;
-  padding:6px;
-  color:var(--primary-strong);
-  background:var(--surface);
-  border:1px solid var(--border);
-  border-radius:12px;
-  font:inherit;
+  min-height: 44px;
+  max-width: 100%;
+  min-width: 0;
+  padding: 6px;
+  color: var(--primary-strong);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  font: inherit;
 }
-@media (max-width:520px) {
-  .reciter {order:3;width:100%}
+@media (max-width: 520px) {
+  .reciter {
+    order: 3;
+    width: 100%;
+  }
 }
 
 .book {
@@ -560,4 +563,442 @@
     padding-inline: 6px;
     font-size: 12px;
   }
+}
+
+.reader.reader {
+  max-width: 1280px;
+  padding-top: 12px;
+  --surface: #fffdf6;
+  --background: #f8f5e9;
+  --surface-raised: var(--surface);
+  --text: #172e26;
+  --text-soft: #465e56;
+  --primary: #12604e;
+  --primary-strong: #104939;
+  --primary-soft: #deeee6;
+  --border: #d8dfd8;
+  color: var(--text);
+  color-scheme: light;
+}
+.reader[data-theme="white"] {
+  --surface: white;
+  --background: #f6f8f7;
+}
+.reader:is([data-theme="night"], [data-theme="black"]) {
+  color-scheme: dark;
+  --surface: #172621;
+  --background: #101c18;
+  --text: #f7f3e7;
+  --text-soft: #c1d3ca;
+  --primary: #94dec0;
+  --primary-strong: #c2f3d9;
+  --primary-soft: #294c40;
+  --border: #3b5048;
+}
+.reader[data-theme="black"] {
+  --surface: black;
+  --background: black;
+  --primary-soft: #19352c;
+}
+:global(.inner-shell):has(.reader[data-quiet="true"]) :global(.inner-header),
+:global(.inner-shell):has(.reader[data-quiet="true"]) :global(.mode-wrap) {
+  display: none;
+}
+:global(.inner-shell):has(.reader[data-theme="night"]) {
+  background: #101c18;
+  min-height: 100dvh;
+}
+:global(.inner-shell):has(.reader[data-theme="black"]) {
+  background: black;
+  min-height: 100dvh;
+}
+.sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  clip-path: inset(50%);
+  overflow: hidden;
+}
+.sticky {
+  position: sticky;
+  top: 0;
+  z-index: 6;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  box-shadow: 0 4px 18px #15342709;
+  margin: 0 auto 10px;
+}
+.reader .toolbar {
+  border: 0;
+  margin: 0;
+  padding: 4px;
+  gap: 2px;
+  flex-wrap: nowrap;
+}
+.reader .surahControl {
+  flex: 1;
+  max-width: unset;
+  justify-content: flex-start;
+  min-height: 44px;
+}
+.surahControl span {
+  min-width: 0;
+}
+.surahControl strong {
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  overflow: hidden;
+}
+.tools {
+  gap: 0;
+}
+.tools button {
+  font-weight: 750;
+}
+.tools button[aria-expanded="true"],
+.modes button[aria-pressed="true"],
+.rail button[aria-current] {
+  background: var(--primary-soft);
+  color: var(--primary-strong);
+}
+.modes {
+  display: flex;
+  gap: 2px;
+  padding: 3px;
+  border-top: 1px solid var(--border);
+}
+.modes button,
+.modes a,
+.rail button,
+.apply,
+.number {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  cursor: pointer;
+  border: 0;
+  min-height: 44px;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 650;
+  background: transparent;
+  color: var(--text-soft);
+  border-radius: 11px;
+  text-decoration: none;
+}
+.modes > * {
+  flex: 1;
+  padding: 0 3px;
+}
+.modes a {
+  color: var(--primary);
+}
+.workspace {
+  display: flex;
+  align-items: flex-start;
+  gap: 16px;
+}
+.column {
+  flex: 1;
+  min-width: 0;
+  max-width: 920px;
+  margin: auto;
+  margin-block: 0;
+}
+.panel,
+.rail {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  padding: 14px;
+  max-height: calc(100dvh - 144px);
+  position: sticky;
+  top: 124px;
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+.rail {
+  flex: 0 0 200px;
+}
+.rail strong {
+  display: block;
+  padding: 8px;
+}
+.rail button {
+  display: flex;
+  justify-content: flex-start;
+  gap: 10px;
+  width: 100%;
+  text-align: left;
+}
+.rail small {
+  width: 24px;
+  text-align: center;
+}
+.rail button:hover,
+.modes > *:hover {
+  background: var(--background);
+}
+.panel {
+  order: 2;
+  flex: 0 0 292px;
+  display: grid;
+  gap: 12px;
+  font-size: 14px;
+  grid-template-columns: minmax(0, 1fr);
+}
+.panelHead,
+.tag {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.panelHead {
+  position: sticky;
+  top: -14px;
+  background: var(--surface);
+  z-index: 1;
+}
+.panel label {
+  display: block;
+  font-weight: 650;
+}
+.panel select,
+.tag select {
+  display: block;
+  width: 100%;
+  border-radius: 10px;
+  min-height: 44px;
+  background: var(--surface);
+  color: var(--text);
+  padding: 6px;
+  border: 1px solid var(--border);
+  font: inherit;
+  font-size: 16px;
+  margin-top: 5px;
+}
+.panel input {
+  accent-color: var(--primary);
+}
+.panel input[type="range"] {
+  display: block;
+  width: 100%;
+  min-height: 32px;
+}
+.panel input[type="checkbox"] {
+  width: 18px;
+  height: 18px;
+  vertical-align: middle;
+}
+.apply {
+  background: var(--primary);
+  color: var(--surface);
+}
+.panel .options {
+  margin: 0;
+}
+.column > div:empty {
+  display: none;
+}
+.reader .surahHeading {
+  padding: 12px 20px;
+  margin: 0 0 8px;
+}
+.surahHeading h2 {
+  font-size: 24px;
+}
+.surahHeading a {
+  color: inherit;
+  font-size: 13px;
+  text-decoration: none;
+}
+.surahArabic {
+  font-size: 34px;
+}
+.reader .verse {
+  scroll-margin-top: 124px;
+}
+.flow {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 18px;
+  padding: clamp(14px, 3vw, 30px);
+  text-align: justify;
+}
+.reader .flow .verse,
+.flow .ayahText,
+.flow .arabic {
+  display: inline;
+  border: 0;
+  padding: 0;
+  margin: 0;
+  box-shadow: none;
+}
+.flow .ayahTools,
+.flow .actions {
+  display: none;
+}
+.flow .number {
+  min-width: 42px;
+  vertical-align: middle;
+  border: 1px solid #bc9859;
+  border-radius: 50%;
+  margin: 0 6px;
+  font-size: 17px;
+  color: var(--primary-strong);
+}
+.flow .number[aria-pressed="true"] {
+  background: var(--primary);
+  color: var(--surface);
+}
+.tag {
+  margin-top: 8px;
+}
+.tag button {
+  max-width: 88px;
+}
+@media (min-width: 1050px) {
+  .sticky {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .reader .toolbar {
+    flex: 1;
+  }
+  .modes {
+    border: 0;
+    flex: 0 0 400px;
+  }
+  .reader .verse {
+    scroll-margin-top: 76px;
+  }
+  .panel,
+  .rail {
+    top: 72px;
+    max-height: calc(100dvh - 88px);
+  }
+}
+@media (max-width: 1199px) {
+  .rail,
+  .reader .sideToggle {
+    display: none;
+  }
+}
+@media (max-width: 1049px) {
+  .workspace {
+    display: block;
+  }
+  .panel {
+    position: static;
+    max-height: none;
+    margin-bottom: 12px;
+  }
+  .reader .surahHeading {
+    padding: 9px 14px;
+  }
+  .surahHeading h2 {
+    font-size: 21px;
+    margin: 0;
+  }
+  .surahHeading p {
+    font-size: 11px;
+  }
+  .surahArabic {
+    font-size: 28px;
+  }
+}
+@media (max-width: 430px) {
+  .modes button,
+  .modes a {
+    font-size: 12px;
+    gap: 2px;
+  }
+  .reader .tools button:first-child,
+  .modes svg {
+    display: none;
+  }
+  .reader .surahControl {
+    justify-content: space-between;
+  }
+}
+.reader[data-quiet="true"] .sideToggle,
+.reader[data-quiet="true"] .surahHeading,
+.reader[data-quiet="true"] .verse:not(:focus-within) .ayahActions,
+.reader[data-quiet="true"] .verse:not(:focus-within) .actions[dir] {
+  display: none;
+}
+.reader[data-quiet="true"] .verses .verse {
+  grid-template-columns: minmax(0, 1fr);
+  border: none;
+  box-shadow: none;
+  border-bottom: 1px solid var(--border);
+  border-radius: 0;
+}
+.reader[data-quiet="true"] .verses {
+  gap: 0;
+}
+.reader[data-quiet="true"] .verses .ayahTools {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.reader[data-quiet="true"] .verseNumber {
+  height: 28px;
+  width: 32px;
+  font-size: 12px;
+}
+@media (max-height: 510px) {
+  .sticky,
+  .rail,
+  .panel {
+    position: static;
+  }
+}
+
+.reader .panel {
+  margin: 0;
+  color: var(--text);
+}
+.panel::backdrop {
+  background: #091b17aa;
+}
+@media (max-width: 1049px) {
+  .reader .panel {
+    position: fixed;
+    inset: auto 0 0;
+    max-height: 85dvh;
+    margin: auto;
+    width: min(100%, 540px);
+    padding-bottom: calc(16px + env(safe-area-inset-bottom));
+  }
+}
+
+:global(body):has(.reader) :global(.offline-banner) {
+  position: static;
+}
+.reader .flow .arabic {
+  unicode-bidi: normal;
+}
+.flow .verse:focus {
+  outline: 0;
+}
+.flow .verse:focus-visible .number {
+  outline: 2px solid var(--primary);
+}
+.reader .verses .verse {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 350px;
+}
+.reader .verses .current {
+  content-visibility: visible;
+}
+.reader .panel input[type="range"] {
+  width: 100%;
+}
+.reader .toolbar button[aria-expanded="true"] {
+  color: var(--primary-strong);
 }

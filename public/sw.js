@@ -1,7 +1,7 @@
-const CACHE = "myMuslim-v19";
+const CACHE = "myMuslim-v22";
 const SHELL = [
   "/",
-  "/read",
+  "/read", "/mushaf",
   "/audio",
   "/studio",
   "/hafazan",
@@ -19,7 +19,7 @@ self.addEventListener("install", (event) => {
       await cache.addAll(SHELL);
       for (const url of [
         "/",
-        "/read",
+        "/read", "/mushaf",
         "/audio",
         "/studio",
         "/hafazan",

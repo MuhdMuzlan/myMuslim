@@ -242,3 +242,154 @@
     font-size: 13px;
   }
 }
+
+.transport {
+  margin: 14px 0;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+.transport input[type="range"] {
+  display: block;
+  padding: 0;
+  accent-color: #f5d795;
+  min-height: 30px;
+}
+.transport .row {
+  gap: 0;
+  flex-wrap: nowrap;
+}
+.transport button,
+.mini button {
+  border: none;
+  display: grid;
+  place-items: center;
+  min-height: 44px;
+  min-width: 44px;
+  cursor: pointer;
+  color: inherit;
+  background: transparent;
+  border-radius: 50%;
+  padding: 0;
+}
+.transport .play,
+.mini .play {
+  background: #f6da9c;
+  color: #16382e;
+}
+.player .transport + .fields label {
+  flex: 1 1 100px;
+}
+.auto {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 14px;
+  min-height: 44px;
+}
+.auto input {
+  flex: none;
+  width: 18px;
+  accent-color: #f6da9c;
+}
+.practice {
+  margin: 10px 0 16px;
+  border-block: 1px solid #ffffff38;
+  font-size: 14px;
+}
+.practice summary {
+  cursor: pointer;
+  line-height: 46px;
+  font-weight: 650;
+}
+.practice .fields {
+  margin-bottom: 10px;
+}
+.practice .fields label {
+  flex: 1 1 68px;
+}
+.practice input {
+  margin-top: 5px;
+}
+.practice form {
+  padding-bottom: 14px;
+}
+.practice .row select {
+  flex: 1 1 130px;
+}
+.mini {
+  position: fixed;
+  z-index: 24;
+  bottom: 18px;
+  inset-inline: 10px;
+  margin: auto;
+  max-width: 540px;
+  display: flex;
+  align-items: center;
+  background: #103a32;
+  color: white;
+  border: 1px solid #608a70;
+  border-radius: 18px;
+  box-shadow: 0 5px 24px #10281d30;
+  padding: 8px 6px 8px 14px;
+  text-decoration: none;
+  font-size: 14px;
+}
+.mini a {
+  flex: 1;
+  min-width: 0;
+  color: white;
+  text-decoration: none;
+}
+.mini small,
+.mini strong {
+  display: block;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  overflow: hidden;
+}
+.mini small {
+  margin-top: 4px;
+  color: #d3e6dd;
+}
+.mini button:disabled {
+  opacity: 0.45;
+}
+:global(body):has(.mini) main {
+  padding-bottom: 175px;
+}
+@media (max-width: 900px) {
+  .mini {
+    bottom: calc(78px + env(safe-area-inset-bottom));
+  }
+}
+
+:global(body):has(:global([data-quiet="true"])) .mini {
+  bottom: env(safe-area-inset-bottom);
+  width: fit-content;
+  left: auto;
+  right: 8px;
+  padding: 2px;
+  background: #103a32;
+}
+:global(body):has(:global([data-quiet="true"])) .mini a,
+:global(body):has(:global([data-quiet="true"])) .mini button:not(.play) {
+  display: none;
+}
+:global(body):has(.mini) :global(section[aria-label="Full-page Mushaf"]) {
+  height: calc(100dvh - 78px - env(safe-area-inset-bottom));
+}
+
+:global(body):has(:global(section[aria-label="Full-page Mushaf"])) .mini {
+  bottom: calc(6px + env(safe-area-inset-bottom));
+}
+:global(body):has(.mini)
+  :global(main:has(section[aria-label="Full-page Mushaf"])) {
+  padding-bottom: 0;
+}
+:global(body):has(:global(section[aria-label="Family Hafazan"])) .mini {
+  display: none;
+}
+
+:global(body):has(:global(section[aria-label="Personal Hafazan"])) .mini {
+  display: none;
+}

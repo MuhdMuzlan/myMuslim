@@ -1,4 +1,4 @@
-import { auth, configured, emailEnabled } from "@/server/auth";
+import { auth, configured, registrationOpen } from "@/server/auth";
 async function handle(request: Request) {
   if (!configured)
     return Response.json(
@@ -6,11 +6,8 @@ async function handle(request: Request) {
       { status: 503 },
     );
   if (
-    !emailEnabled &&
-    new URL(request.url).pathname.endsWith("/sign-up/email") &&
-    !["localhost", "127.0.0.1"].includes(
-      new URL(process.env.BETTER_AUTH_URL!).hostname,
-    )
+    !registrationOpen &&
+    new URL(request.url).pathname.replace(/\/+$/, "").endsWith("/sign-up/email")
   )
     return Response.json(
       { message: "Email verification must be configured before registration" },

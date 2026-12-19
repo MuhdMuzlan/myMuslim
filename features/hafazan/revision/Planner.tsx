@@ -12,7 +12,9 @@ export function Planner({
   save: (next: LearningGoals) => void;
   cancel: () => void;
 }) {
-  const [chapter, choose] = useState(goals.passage?.chapter ?? 1);
+  const [chapter, choose] = useState(
+    goals.passage?.chapter ?? (goals.reviewsOnly ? 0 : 1),
+  );
   const max = chapterCatalog[chapter - 1]?.verseCount ?? 1;
   const [first, setFirst] = useState(String(goals.passage?.first ?? 1));
   const [last, setLast] = useState(String(goals.passage?.last ?? max));
@@ -25,6 +27,9 @@ export function Planner({
         save({
           ...goals,
           pace,
+          reviewsOnly: !chapter,
+          sessionMinutes: Number(new FormData(e.currentTarget).get("minutes")),
+          newPerSession: Number(new FormData(e.currentTarget).get("new")),
           recall: Number(new FormData(e.currentTarget).get("goal")),
           passage: chapter
             ? { chapter, first: Number(first), last: Number(last) }
@@ -94,6 +99,34 @@ export function Planner({
       </label>
       <small>
         Shared with Daily goals. Zero lets you practise at your own pace.
+      </small>
+      <div className={s.fields}>
+        <label>
+          Session length
+          <select name="minutes" defaultValue={goals.sessionMinutes ?? 0}>
+            <option value={0}>Flexible</option>
+            {[3, 5, 10, 15, 20, 30].map((m) => (
+              <option key={m} value={m}>
+                About {m} min
+              </option>
+            ))}
+          </select>
+        </label>
+        <label>
+          New ayat per session
+          <input
+            name="new"
+            type="number"
+            required
+            min={0}
+            max={20}
+            defaultValue={goals.newPerSession ?? 20}
+          />
+        </label>
+      </div>
+      <small>
+        New ayat are a maximum. Set zero for revision only. Time estimates guide
+        the queue and never stop your recitation.
       </small>
       <label>
         Review spacing

@@ -1,6 +1,6 @@
 import { inJuz } from "@/features/family-circle/position";
 import { chapterCatalog } from "@/lib/quran-data.json";
-import { configured, db, emailEnabled } from "@/server/auth";
+import { configured, db, emailEnabled, registrationOpen } from "@/server/auth";
 import {
   error,
   json,
@@ -35,6 +35,9 @@ const targets = z.object({
 const schemas: Record<string, z.ZodType> = {
   "myMuslim:quranGoals": targets.extend({
     pace: z.enum(["steady", "frequent", "extended"]).optional(),
+    reviewsOnly: z.boolean().optional(),
+    sessionMinutes: n.max(60).optional(),
+    newPerSession: n.max(20).optional(),
     passage: z
       .object({ chapter: n.min(1).max(114), first: n.min(1), last: n.min(1) })
       .refine(
@@ -46,10 +49,19 @@ const schemas: Record<string, z.ZodType> = {
   }),
   "myMuslim:readingView": z.object({
     focus: z.boolean(),
+    flow: z.boolean().optional(),
+    theme: z.enum(["paper", "white", "night", "black"]).optional(),
+    spacing: z.number().min(1.85).max(2.7).optional(),
+    translationSize: n.min(14).max(28).optional(),
+    script: z.enum(["quran", "system"]).optional(),
+    zoom: z.boolean().optional(),
+    spread: z.boolean().optional(),
+    awake: z.boolean().optional(),
     english: z.boolean(),
     edition: z.enum(["ms.basmeih", "en.sahih"]).optional(),
     tajwid: z.boolean().optional(),
     words: z.boolean().optional(),
+    inline: z.boolean().optional(),
   }),
   "myMuslim:quranJournal": z.object({
     day: z.iso.date(),
@@ -96,7 +108,15 @@ const schemas: Record<string, z.ZodType> = {
   "myMuslim:tasbih": n,
   "myMuslim:juz": z.array(n.min(1).max(30)).max(30),
   "quran-companion:position": position,
-  "quran-companion:bookmarks": z.array(position).max(6236),
+  "quran-companion:bookmarks": z
+    .array(
+      position.extend({
+        ribbon: z
+          .enum(["Reading", "Hafazan", "Family", "Favourite", "Revision"])
+          .optional(),
+      }),
+    )
+    .max(6236),
   "quran-companion:arabic-size": n.min(26).max(52),
   "quran-companion-learning-v1": z.record(
     text,
@@ -151,6 +171,7 @@ export async function GET(request: Request) {
     return json({
       configured,
       emailEnabled,
+      registrationOpen,
       profile,
       records,
       publicKey: process.env.VAPID_PUBLIC_KEY || null,

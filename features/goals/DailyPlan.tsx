@@ -22,19 +22,11 @@ export function DailyPlan() {
   const [first, setFirst] = useState(1);
   const max = chapterCatalog[surah - 1]?.verseCount;
   const [opening, setOpening] = useState(0);
-  const [chapter, verse] = (
-    due[0] ??
-    progress?.target ??
-    journal.last ??
-    ""
-  ).split(":");
   const done = counts(journal);
   const labels = { read: "Ayat read", recall: "Hafazan", lessons: "Lessons" };
   const links = {
     read: "/read",
-    recall:
-      "/studio?mode=hafazan" +
-      (chapter ? "&chapter=" + chapter + "&verse=" + verse : ""),
+    recall: "/hafazan",
     lessons: "/learn",
   };
   const icons = { read: BookOpen, recall: Brain, lessons: GraduationCap };
@@ -111,7 +103,7 @@ export function DailyPlan() {
           <Link
             className={styles.passage}
             href={
-              "/studio?mode=hafazan&chapter=" +
+              "/hafazan?chapter=" +
               p.chapter +
               "&verse=" +
               progress.target.split(":")[1]
@@ -180,6 +172,7 @@ export function DailyPlan() {
               read: Number(form.get("read")),
               recall: Number(form.get("recall")),
               lessons: Number(form.get("lessons")),
+              reviewsOnly: surah ? false : goals.reviewsOnly,
               passage: surah
                 ? {
                     chapter: surah,

@@ -1,3 +1,4 @@
+import { useAccount } from "../account/Session";
 import { useAlerts } from "../notifications/Notifications";
 import { Bell, Plus } from "lucide-react";
 import { useSaved } from "../useSaved";
@@ -12,6 +13,7 @@ type Goal = {
   done?: string;
 };
 export function Reminders({ date, time }: { date: string; time: string }) {
+  const { profile: alertProfile } = useAccount();
   const alerts = useAlerts();
   const [goals, set] = useSaved<Goal[]>("goals", []);
   return (
@@ -136,7 +138,9 @@ export function Reminders({ date, time }: { date: string; time: string }) {
               ? "Checking alerts…"
               : alerts.active
                 ? "Device alerts on"
-                : "Device alerts off · Set up"}
+                : alertProfile
+                  ? "Device alerts off · Set up"
+                  : "Guest alerts · Use calendar"}
         </button>
         {goals.length > 0 && (
           <small>

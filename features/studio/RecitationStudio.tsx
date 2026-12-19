@@ -339,6 +339,9 @@ export function RecitationStudio({
       <header className={styles.heading}>
         <div>
           <h1>Recitation studio</h1>
+          <a className={styles.recordJump} href="#local-practice-title">
+            Record &amp; listen back ↓
+          </a>
           <p>{modes.find((item) => item.label === mode)?.description}</p>
         </div>
         <div className={styles.modes} role="group" aria-label="Practice mode">

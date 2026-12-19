@@ -281,3 +281,5 @@
 .voice {display:block;max-width:100%;min-height:44px;margin-top:5px;font:inherit;font-size:14px;color:var(--studio-paper);background:var(--studio-raised);border:1px solid var(--studio-rule);border-radius:10px;padding:4px 7px;color-scheme:dark}
 .stageTop {flex-wrap:wrap}
 .surahName > div {min-width:0}
+
+.recordJump {display:inline-flex;align-items:center;min-height:44px;color:var(--primary);font-weight:650;text-underline-offset:4px}

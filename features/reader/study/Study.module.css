@@ -142,49 +142,47 @@
   font: clamp(32px, 11vw, 48px) / 2.3 var(--font-quran);
   overflow-wrap: anywhere;
 }
-.mad {
+:global([data-theme]) .mad {
   color: #b21f3f;
 }
-.hidden {
+:global([data-theme]) .hidden {
   color: #a04503;
 }
-.nasal {
+:global([data-theme]) .nasal {
   color: #007145;
 }
-.merge {
+:global([data-theme]) .merge {
   color: #7137b6;
 }
-.change {
+:global([data-theme]) .change {
   color: #007184;
 }
-.echo {
+:global([data-theme]) .echo {
   color: #195ac6;
 }
-.silent {
+:global([data-theme]) .silent {
   color: #66717a;
 }
-@media (prefers-color-scheme: dark) {
-  .mad {
-    color: #ff8a9a;
-  }
-  .hidden {
-    color: #ffb663;
-  }
-  .nasal {
-    color: #70e8a4;
-  }
-  .merge {
-    color: #d5a2ff;
-  }
-  .change {
-    color: #65e0eb;
-  }
-  .echo {
-    color: #8ebdff;
-  }
-  .silent {
-    color: #aebbb6;
-  }
+:global(:is([data-theme="night"], [data-theme="black"])) .mad {
+  color: #ff8a9a;
+}
+:global(:is([data-theme="night"], [data-theme="black"])) .hidden {
+  color: #ffb663;
+}
+:global(:is([data-theme="night"], [data-theme="black"])) .nasal {
+  color: #70e8a4;
+}
+:global(:is([data-theme="night"], [data-theme="black"])) .merge {
+  color: #d5a2ff;
+}
+:global(:is([data-theme="night"], [data-theme="black"])) .change {
+  color: #65e0eb;
+}
+:global(:is([data-theme="night"], [data-theme="black"])) .echo {
+  color: #8ebdff;
+}
+:global(:is([data-theme="night"], [data-theme="black"])) .silent {
+  color: #aebbb6;
 }
 @media (max-width: 520px) {
   .controls > * {
@@ -193,4 +191,72 @@
   .controls select {
     flex-basis: 100%;
   }
+}
+
+.inlineSwitch {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding-block: 10px;
+}
+.inlineSwitch input {
+  accent-color: var(--primary);
+}
+.word small {
+  font:
+    500 14px/1.4 "Plus Jakarta Sans Variable",
+    sans-serif;
+  color: var(--text-soft);
+  max-width: 12ch;
+  white-space: normal;
+}
+.tip {
+  padding: 8px 12px;
+  background: var(--background);
+  border-radius: 12px;
+  margin: 6px 0;
+  text-align: left;
+}
+.tip p {
+  font-size: 14px;
+  line-height: 1.6;
+}
+.tip summary {
+  cursor: pointer;
+  line-height: 44px;
+  font-weight: 650;
+}
+.tip a {
+  color: var(--primary);
+  font-size: 13px;
+}
+.speeds {
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 8px;
+}
+.speeds button[aria-pressed="true"] {
+  background: var(--primary-soft);
+}
+
+.word[data-inline="true"] > span {
+  display: block;
+  max-width: 100%;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.word[data-inline="true"] {
+  display: inline-block;
+  vertical-align: top;
+  text-align: center;
+  padding: 0 5px 10px;
+  margin: 4px 2px;
+  line-height: 2.15;
+}
+.word[data-inline="true"] small {
+  display: block;
+  margin: 9px auto 0;
+  line-height: 1.4;
 }

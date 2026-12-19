@@ -147,12 +147,13 @@ export const turn = z.object({
 });
 export type Turn = z.infer<typeof turn>;
 export const result = turn.extend({
-  rating: z.enum(["read", "help", "solo"]),
+  rating: z.enum(["read", "help", "assisted", "solo"]),
   day: z.number().int().nonnegative(),
   review: z.boolean(),
 });
 export type Result = z.infer<typeof result>;
 export const game = z.object({
+  paused: z.boolean().optional(),
   settings,
   players: z.array(z.string().min(1).max(22)).min(2).max(6),
   day: z.number().int().nonnegative(),
@@ -197,7 +198,8 @@ export function reviews(g: Game) {
   const pending = new Map<string, Turn>();
   for (const { reader, chapter, verse, rating } of g.history) {
     const id = [reader, chapter, verse].join(":");
-    if (rating === "help") pending.set(id, { reader, chapter, verse });
+    if (rating === "help" || rating === "assisted")
+      pending.set(id, { reader, chapter, verse });
     if (rating === "solo") pending.delete(id);
   }
   return [...pending.values()];

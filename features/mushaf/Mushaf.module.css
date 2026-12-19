@@ -173,14 +173,41 @@
   color: var(--primary);
   text-decoration: underline;
 }
-@media (prefers-color-scheme: dark) {
-  .shell {
-    background: #101d19;
-    color: #eee8db;
-  }
-  .sheet,
-  .zoom {
-    filter: invert(1) hue-rotate(180deg);
-    background: #f1e8eb;
+
+.shell:is([data-theme="night"], [data-theme="black"]) {
+  background: #101d19;
+  color: #eee8db;
+}
+.shell:is([data-theme="night"], [data-theme="black"]) :is(.sheet, .zoom) {
+  filter: invert(1) hue-rotate(180deg);
+  background: #f1e8eb;
+}
+.shell[data-theme="black"] {
+  background: black;
+}
+.shell:is([data-theme="black"], [data-theme="white"]) :is(.sheet, .zoom) {
+  background: white;
+}
+.shell > progress {
+  height: 3px;
+  accent-color: #af8842;
+  width: min(100%, 640px);
+}
+.stage[data-spread="true"] {
+  justify-content: center;
+}
+.stage[data-spread="true"] .sheet {
+  margin: auto 0;
+  max-width: 50%;
+}
+.shell button[aria-pressed="true"] {
+  background: #60997a38;
+}
+.picker {
+  max-height: 90dvh;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .sheet {
+    transition: opacity 0.16s ease;
   }
 }

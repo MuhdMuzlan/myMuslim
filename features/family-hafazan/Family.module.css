@@ -223,3 +223,51 @@
     flex-basis: 120px;
   }
 }
+
+:global(.inner-shell):has(.session) :global(.inner-header) {
+  display: none;
+}
+.root .session {
+  gap: 10px;
+  padding: clamp(10px, 2vw, 20px);
+}
+.session .hero,
+.session .text {
+  padding: 14px;
+  gap: 8px;
+}
+.session p:empty,
+.dock:empty {
+  display: none;
+}
+.dock {
+  position: sticky;
+  bottom: 0;
+  background: var(--surface);
+  border-top: 1px solid var(--border);
+  padding: 8px 0 calc(8px + env(safe-area-inset-bottom));
+  z-index: 2;
+}
+.dock > button {
+  width: 100%;
+}
+.dock .row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+}
+.dock button {
+  padding: 8px 4px;
+}
+.dock button:disabled {
+  opacity: 0.48;
+  cursor: default;
+}
+.session .text {
+  scroll-margin-bottom: 150px;
+}
+@media (max-height: 490px) {
+  .dock {
+    position: static;
+  }
+}

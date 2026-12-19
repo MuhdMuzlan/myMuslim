@@ -54,3 +54,18 @@ export function closestWording(verses: string[][], index: number) {
   });
   return best;
 }
+
+export function makeQuiz(pairs: string[][], random = Math.random) {
+  const unique = new Map<string, string[]>();
+  for (const p of pairs)
+    unique.set(p.slice(0, 2).sort().join(","), p.slice(0, 2));
+  const questions = Array.from(unique.values(), (pair) => ({
+    pair,
+    answer: random() < 0.5 ? 0 : 1,
+  }));
+  for (let i = questions.length - 1; i > 0; i--) {
+    const j = Math.floor(random() * (i + 1));
+    [questions[i], questions[j]] = [questions[j], questions[i]];
+  }
+  return questions;
+}

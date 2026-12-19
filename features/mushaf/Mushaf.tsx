@@ -1,5 +1,10 @@
 "use client";
 
+import { Bookmark, BookOpen } from "lucide-react";
+import { useSaved } from "../useSaved";
+import type { Preferences } from "../reader/study/useStudy";
+import { useAwake } from "../reader/useAwake";
+import { useRibbons } from "../reader/useRibbons";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
@@ -51,7 +56,29 @@ function Book({
   const [failed, setFailed] = useState(false);
   const [retry, setRetry] = useState(0);
   const [quiet, setQuiet] = useState(false);
-  const [zoom, setZoom] = useState(false);
+  const [view, changeView] = useSaved<Preferences>("readingView", {
+    focus: false,
+    english: true,
+    edition: "ms.basmeih",
+  });
+  const zoom = !!view.zoom;
+  function setZoom(zoom: boolean) {
+    changeView({ ...view, zoom });
+  }
+  const { marks, change, error } = useRibbons();
+  const saved = marks.find((m) => pageOf(m.chapter, m.verse) === page);
+  const awakeFailed = useAwake(!!view.awake);
+  const [wide, setWide] = useState(false);
+  useEffect(() => {
+    const q = matchMedia("(min-width:900px)");
+    const resize = () => setWide(q.matches);
+    resize();
+    q.addEventListener("change", resize);
+    return () => q.removeEventListener("change", resize);
+  }, []);
+  const spread = wide && !zoom && !!view.spread;
+  const step = spread ? 2 : 1;
+  const [secondFailed, setSecondFailed] = useState(0);
   const [unsaved, setUnsaved] = useState(false);
   const dialog = useRef<HTMLDialogElement>(null);
   const touch = useRef<{ x: number; y: number } | null>(null);
@@ -85,8 +112,12 @@ function Book({
         setQuiet(false);
         setZoom(false);
       }
-      if (e.key === "ArrowLeft") go(page + 1);
-      if (e.key === "ArrowRight") go(page - 1);
+      if (
+        e.key === "ArrowLeft" &&
+        !(spread && page === count - 1 && secondFailed !== count)
+      )
+        go(Math.min(count, page + step));
+      if (e.key === "ArrowRight") go(Math.max(1, page - step));
     }
     window.addEventListener("keydown", key);
     return () => window.removeEventListener("keydown", key);
@@ -96,6 +127,7 @@ function Book({
     <section
       className={styles.shell}
       data-quiet={quiet}
+      data-theme={view.theme ?? "paper"}
       aria-label="Full-page Mushaf"
     >
       <header className={styles.bar}>
@@ -110,6 +142,25 @@ function Book({
             {name} · Juz {juz}
           </span>
           <ChevronDown size={15} />
+        </button>
+        {wide && (
+          <button
+            disabled={zoom}
+            aria-pressed={spread}
+            aria-label="Two-page spread"
+            onClick={() => changeView({ ...view, spread: !spread })}
+          >
+            <BookOpen />
+          </button>
+        )}
+        <button
+          aria-label={saved ? "Remove page bookmark" : "Bookmark page"}
+          aria-pressed={!!saved}
+          onClick={() =>
+            change(saved ?? current, saved ? undefined : "Reading")
+          }
+        >
+          <Bookmark fill={saved ? "currentColor" : "none"} />
         </button>
         <button
           aria-label={zoom ? "Fit page" : "Enlarge page"}
@@ -126,6 +177,7 @@ function Book({
       </header>
       <div
         className={styles.stage}
+        data-spread={spread && page < count}
         ref={scroller}
         dir={zoom && !failed ? "rtl" : "ltr"}
         onClick={() => {
@@ -146,7 +198,7 @@ function Book({
           const dx = e.changedTouches[0].clientX - start.x;
           const dy = e.changedTouches[0].clientY - start.y;
           if (Math.abs(dx) > Math.max(55, Math.abs(dy) * 2))
-            go(page + Math.sign(dx));
+            go(Math.max(1, Math.min(count, page + step * Math.sign(dx))));
         }}
       >
         {failed ? (
@@ -169,6 +221,26 @@ function Book({
                 Opening page {page}…
               </span>
             )}
+            {spread &&
+              page < count &&
+              (secondFailed === page + 1 ? (
+                <button onClick={() => setSecondFailed(0)}>
+                  Retry page {page + 1}
+                </button>
+              ) : (
+                <img
+                  key={"left" + page}
+                  className={styles.sheet}
+                  draggable={false}
+                  alt={"Arabic Mushaf page " + (page + 1)}
+                  src={
+                    "https://apiquran.mp3quran.net/api/quran_pages_svg/" +
+                    String(page + 1).padStart(3, "0") +
+                    ".svg"
+                  }
+                  onError={() => setSecondFailed(page + 1)}
+                />
+              ))}
             <img
               key={page + "-" + retry}
               draggable={false}
@@ -197,14 +269,22 @@ function Book({
           </>
         )}
       </div>
+      {error && <small role="alert">Bookmark storage unavailable</small>}
+      {awakeFailed && <small>Keep awake unavailable</small>}
+      {!quiet && (
+        <progress aria-label="Mushaf page progress" value={page} max={count} />
+      )}
       {unsaved && (
         <small role="status">This position could not be saved.</small>
       )}
       <footer className={styles.bar}>
         <button
-          disabled={page === count}
+          disabled={
+            page === count ||
+            (spread && page === count - 1 && secondFailed !== count)
+          }
           aria-label="Next page"
-          onClick={() => go(page + 1)}
+          onClick={() => go(Math.min(count, page + step))}
         >
           <ChevronLeft />
           {!quiet && "Next"}
@@ -214,13 +294,14 @@ function Book({
           aria-haspopup="dialog"
         >
           <span aria-live="polite">
-            {page} / {count}
+            {page}
+            {spread && page < count ? "–" + (page + 1) : ""} / {count}
           </span>
         </button>
         <button
           disabled={page === 1}
           aria-label="Previous page"
-          onClick={() => go(page - 1)}
+          onClick={() => go(Math.max(1, page - step))}
         >
           {!quiet && "Previous"}
           <ChevronRight />
@@ -237,6 +318,49 @@ function Book({
             <X />
           </button>
         </div>
+        <small>
+          Page {page} of {count} · Juz {juz}
+        </small>
+        {marks.length > 0 && (
+          <label>
+            Bookmarks
+            <select
+              value=""
+              onChange={(e) => {
+                const m = marks[Number(e.target.value)];
+                go(pageOf(m.chapter, m.verse), m);
+              }}
+            >
+              <option value="" disabled>
+                Choose bookmark
+              </option>
+              {marks.map((m, i) => (
+                <option key={i} value={i}>
+                  {m.ribbon ?? "Reading"} · {m.chapter}:{m.verse} · Page{" "}
+                  {pageOf(m.chapter, m.verse)}
+                </option>
+              ))}
+            </select>
+          </label>
+        )}
+        <label>
+          Theme
+          <select
+            value={view.theme ?? "paper"}
+            onChange={(e) =>
+              changeView({
+                ...view,
+                theme: e.target.value as Preferences["theme"],
+              })
+            }
+          >
+            {["paper", "white", "night", "black"].map((v, i) => (
+              <option key={v} value={v}>
+                {["Cream", "White", "Night", "Black"][i]}
+              </option>
+            ))}
+          </select>
+        </label>
         <form
           key={page}
           onSubmit={(e) => {

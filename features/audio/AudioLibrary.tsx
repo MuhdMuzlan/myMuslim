@@ -1,4 +1,9 @@
 "use client";
+import Link from "next/link";
+import { createPortal } from "react-dom";
+import { Pause, Timer, Repeat2 } from "lucide-react";
+import { usePlayback } from "./usePlayback";
+import { clock } from "./playback";
 import { useEffect, useRef, useState } from "react";
 import {
   ArrowDown,
@@ -30,7 +35,7 @@ import { download } from "./downloads/download";
 import css from "./AudioLibrary.module.css";
 
 const title = (track: Track) => chapterCatalog[track.chapter - 1].name;
-export function AudioLibrary() {
+export function AudioLibrary({ host }: { host: HTMLDivElement | null }) {
   const [voice, changeVoice] = useVoice();
   const [chapter, setChapter] = useState(1);
   const track = { chapter, voice },
@@ -61,7 +66,56 @@ export function AudioLibrary() {
   const current = list.tracks.findIndex((t) => trackKey(t) === key);
   const downloaded = saved.find((d) => d.key === key);
   const [installed, setInstalled] = useState(false);
+  const [wifi, setWifi] = useState(false);
+  useEffect(() => {
+    try {
+      setWifi(localStorage.getItem("myMuslim:wifiOnly") === "true");
+    } catch {}
+  }, []);
 
+  function skip(delta: number) {
+    if (queued && current >= 0) {
+      const next =
+        list.tracks[current + delta] ??
+        (repeat
+          ? list.tracks[delta > 0 ? 0 : list.tracks.length - 1]
+          : undefined);
+      if (next) choose(next, true, true);
+    } else if (chapterCatalog[chapter + delta - 1])
+      choose({ chapter: chapter + delta, voice }, true);
+  }
+  const pb = usePlayback(player, track, play, advance, skip);
+  const practiceLabel =
+    pb.segment &&
+    (pb.segment.verse === pb.segment.last
+      ? "Ayah " + pb.segment.verse
+      : "Ayat " + pb.segment.verse + "–" + pb.segment.last) +
+      " · Play " +
+      pb.segment.pass;
+  const [each, perAyah] = useState(true);
+  const [times, setTimes] = useState(3);
+  const [first, from] = useState("1"),
+    [last, to] = useState("1");
+  const max = chapterCatalog[chapter - 1].verseCount;
+  const previous = queued ? current > 0 || repeat : chapter > 1;
+  const next = queued
+    ? current < list.tracks.length - 1 || repeat
+    : chapter < 114;
+  const label = pb.playing ? "Pause recitation" : "Play recitation";
+  const control = (
+    <button
+      aria-label={label}
+      className={css.play}
+      disabled={!recording || pb.preparing}
+      onClick={pb.togglePlay}
+    >
+      {pb.playing ? (
+        <Pause size={20} fill="currentColor" />
+      ) : (
+        <Play size={20} fill="currentColor" />
+      )}
+    </button>
+  );
   async function updateDownloads() {
     try {
       setSaved(await listDownloads());
@@ -111,6 +165,9 @@ export function AudioLibrary() {
     const audio = player.current;
     audio?.pause();
     setError("");
+    pb.cancel();
+    from("1");
+    to("1");
     queue(inList);
     changeVoice(next.voice);
     setChapter(next.chapter);
@@ -120,7 +177,10 @@ export function AudioLibrary() {
     } else autoplay.current = start;
   }
   function advance() {
-    if (!queued || current < 0) return;
+    if (!queued || current < 0) {
+      if (pb.auto && chapter < 114) skip(1);
+      return;
+    }
     const next = nextTrack(list.tracks, current, repeat);
     if (next) choose(next, true, true);
     else {
@@ -141,6 +201,21 @@ export function AudioLibrary() {
   }
   async function get(tracks: Track[]) {
     if (controller.current || !tracks.length) return;
+    const connection = (
+      navigator as Navigator & { connection?: { type?: string } }
+    ).connection;
+    if (wifi && connection?.type !== "wifi") {
+      if (connection?.type && connection.type !== "unknown") {
+        tell("Wi-Fi only is on. Connect to Wi-Fi before downloading.");
+        return;
+      }
+      if (
+        !confirm(
+          "This browser cannot identify your network. Are you connected to Wi-Fi and ready to download?",
+        )
+      )
+        return;
+    }
     const abort = new AbortController();
     controller.current = abort;
     tell("");
@@ -160,7 +235,11 @@ export function AudioLibrary() {
           }
         });
         await updateDownloads();
-        if (player.current?.paused && player.current.src === stream(item))
+        if (
+          player.current?.paused &&
+          !player.current.currentTime &&
+          player.current.src === stream(item)
+        )
           refresh((n) => n + 1);
       }
       tell(
@@ -188,7 +267,7 @@ export function AudioLibrary() {
   const [creating, create] = useState(false);
   const availableSize =
     size?.key === key && size.bytes ? formatSize(size.bytes) : "";
-  return (
+  const library = host && (
     <div className={"page " + css.library}>
       <h1>Quran audio</h1>
       <div className={css.grid}>
@@ -240,20 +319,161 @@ export function AudioLibrary() {
                 </select>
               </label>
             </div>
-            <audio
-              aria-label="Surah recording"
-              controls
-              preload="none"
-              ref={player}
-              src={recording ? (recording.url ?? stream(track)) : undefined}
-              onEnded={advance}
-              onPlaying={() => setError("")}
-              onError={() =>
-                setError(
-                  "Audio unavailable. Check your connection or choose another download.",
-                )
-              }
-            />
+            <div className={css.transport}>
+              <input
+                type="range"
+                aria-label="Playback position"
+                disabled={!pb.duration || !!pb.segment}
+                min={0}
+                max={pb.duration || 1}
+                step=".1"
+                value={pb.elapsed}
+                onChange={(e) => pb.seek(Number(e.target.value))}
+              />
+              <div className={css.row}>
+                <span>{clock(pb.elapsed)}</span>
+                <button
+                  aria-label="Previous recording"
+                  disabled={!previous}
+                  onClick={() => skip(-1)}
+                >
+                  <SkipBack size={18} />
+                </button>
+                {control}
+                <button
+                  aria-label="Next recording"
+                  disabled={!next}
+                  onClick={() => skip(1)}
+                >
+                  <SkipForward size={18} />
+                </button>
+                <span>{clock(pb.duration)}</span>
+              </div>
+            </div>
+            <div className={css.fields}>
+              <label>
+                Speed
+                <select
+                  value={pb.speed}
+                  onChange={(e) => pb.rate(Number(e.target.value))}
+                >
+                  {[0.5, 0.75, 1, 1.25, 1.5, 2].map((v) => (
+                    <option key={v} value={v}>
+                      {v}×
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <label>
+                <Timer size={14} /> Sleep timer
+                <select
+                  value={pb.sleep}
+                  onChange={(e) => pb.setTimer(Number(e.target.value))}
+                >
+                  <option value="0">Off</option>
+                  <option value="-1">End of surah</option>
+                  {[1, 5, 10, 15, 30, 45, 60].map((v) => (
+                    <option key={v} value={v}>
+                      {v} min
+                    </option>
+                  ))}
+                </select>
+              </label>
+            </div>
+            {pb.sleep > 0 && <p>Stopping in {clock(pb.left)}</p>}
+            {!queued && (
+              <label className={css.auto}>
+                <input
+                  type="checkbox"
+                  checked={pb.auto}
+                  onChange={(e) => pb.toggle(e.target.checked)}
+                />{" "}
+                Continue to next surah
+              </label>
+            )}
+            <details className={css.practice}>
+              <summary>
+                <Repeat2 size={16} /> Repeat ayat
+              </summary>
+              <form
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  queue(false);
+                  void pb.practise(Number(first), Number(last), times, each);
+                }}
+              >
+                <div className={css.fields}>
+                  <label>
+                    First ayah
+                    <input
+                      required
+                      type="number"
+                      min={1}
+                      max={max}
+                      value={first}
+                      onChange={(e) => {
+                        from(e.target.value);
+                        if (Number(last) < Number(e.target.value))
+                          to(e.target.value);
+                      }}
+                    />
+                  </label>
+                  <label>
+                    Last ayah
+                    <input
+                      required
+                      type="number"
+                      min={Number(first) || 1}
+                      max={max}
+                      value={last}
+                      onChange={(e) => to(e.target.value)}
+                    />
+                  </label>
+                  <label>
+                    Plays
+                    <select
+                      value={times}
+                      onChange={(e) => setTimes(Number(e.target.value))}
+                    >
+                      {[1, 2, 3, 5, 10].map((n) => (
+                        <option key={n} value={n}>
+                          {n}×
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                </div>
+                <div className={css.row}>
+                  <select
+                    aria-label="Repeat mode"
+                    value={each ? "each" : "range"}
+                    onChange={(e) => perAyah(e.target.value === "each")}
+                  >
+                    <option value="each">Each ayah</option>
+                    <option value="range">Whole range</option>
+                  </select>
+                  <button disabled={!recording || pb.preparing}>
+                    {pb.preparing ? "Preparing…" : "Start practice"}
+                  </button>
+                </div>
+              </form>
+            </details>
+            {(pb.segment || pb.preparing) && (
+              <div className={css.row}>
+                <span role="status">
+                  {pb.segment ? practiceLabel : "Loading timings…"}
+                </span>
+                <button
+                  onClick={() => {
+                    player.current?.pause();
+                    pb.cancel();
+                  }}
+                >
+                  End practice
+                </button>
+              </div>
+            )}
+            {pb.message && <p role="status">{pb.message}</p>}
             {error && (
               <p role="alert">
                 {error}{" "}
@@ -268,25 +488,9 @@ export function AudioLibrary() {
               </p>
             )}
             {queued && current >= 0 && (
-              <div className={css.row}>
-                <button
-                  aria-label="Previous track"
-                  disabled={!current}
-                  onClick={() => choose(list.tracks[current - 1], true, true)}
-                >
-                  <SkipBack size={18} />
-                </button>
-                <span>
-                  {current + 1} / {list.tracks.length}
-                </span>
-                <button
-                  aria-label="Next track"
-                  disabled={current === list.tracks.length - 1 && !repeat}
-                  onClick={advance}
-                >
-                  <SkipForward size={18} />
-                </button>
-              </div>
+              <p>
+                {list.name} · {current + 1} / {list.tracks.length}
+              </p>
             )}
             <div className={css.actions}>
               <button
@@ -326,15 +530,31 @@ export function AudioLibrary() {
               </div>
             )}
             <div className={css.row}>
-              <a href={"/read?bookmark=" + chapter + ":1"}>Read surah</a>
-              <a href={"/studio?chapter=" + chapter + "&verse=1"}>
+              <Link href={"/read?bookmark=" + chapter + ":1"}>Read surah</Link>
+              <Link href={"/studio?chapter=" + chapter + "&verse=1"}>
                 Follow in Studio
-              </a>
+              </Link>
             </div>
           </section>
           <div className={css.notice} role="status">
             {status}
           </div>
+          {pb.recent.length > 0 && (
+            <section className={css.panel}>
+              <h2>Recently played</h2>
+              {pb.recent.map((t) => (
+                <div className={css.entry} key={trackKey(t)}>
+                  <button onClick={() => choose(t, true)}>
+                    <Play size={15} />
+                    <span>
+                      {title(t)}
+                      <small>{voices[t.voice].name}</small>
+                    </span>
+                  </button>
+                </div>
+              ))}
+            </section>
+          )}
           {warning && <p role="alert">{warning}</p>}
         </div>
         <div>
@@ -455,7 +675,7 @@ export function AudioLibrary() {
                       !window.confirm(
                         "Save " +
                           remaining.length +
-                          " recordings on this device? Large surahs can use substantial mobile data. Keep Audio open until finished.",
+                          " recordings on this device? Large surahs can use substantial mobile data. Keep this tab open until finished.",
                       )
                     )
                       return;
@@ -477,7 +697,7 @@ export function AudioLibrary() {
                 {task && (
                   <small>
                     Saving {task.step}
-                    {title(task.track)}. Keep Audio open until finished.
+                    {title(task.track)}. Keep this tab open until finished.
                   </small>
                 )}
                 <ol>
@@ -544,6 +764,28 @@ export function AudioLibrary() {
               Each surah includes audio, Arabic text and both translations.
               Playlists and downloads stay in this browser.
             </p>
+            <label className={css.auto}>
+              <input
+                type="checkbox"
+                checked={wifi}
+                onChange={(e) => {
+                  setWifi(e.target.checked);
+                  try {
+                    localStorage.setItem(
+                      "myMuslim:wifiOnly",
+                      String(e.target.checked),
+                    );
+                  } catch {
+                    tell("Preference saved for this visit only.");
+                  }
+                }}
+              />
+              Wi-Fi only for downloads
+            </label>
+            <small>
+              If the browser cannot check your connection, you’ll be asked to
+              confirm Wi-Fi.{" "}
+            </small>
             {storageError ? (
               <p role="alert">
                 Device storage unavailable. Try a regular browser window.
@@ -578,7 +820,7 @@ export function AudioLibrary() {
                             await storeTrack(t);
                             await updateDownloads();
                             if (t.key === key) {
-                              player.current?.pause();
+                              pb.stop();
                               refresh((n) => n + 1);
                             }
                             tell("Download removed.");
@@ -616,5 +858,63 @@ export function AudioLibrary() {
         your browser when space runs low.
       </small>
     </div>
+  );
+  return (
+    <>
+      <audio
+        aria-label="Surah recording"
+        {...pb.events}
+        preload="none"
+        ref={player}
+        src={recording ? (recording.url ?? stream(track)) : undefined}
+        onPlaying={() => {
+          pb.events.onPlaying();
+          setError("");
+        }}
+        onError={() =>
+          setError(
+            "Audio unavailable. Check your connection or choose another download.",
+          )
+        }
+      />
+
+      {host ? (
+        createPortal(library, host)
+      ) : pb.active ? (
+        <aside className={css.mini} aria-label="Now playing">
+          <Link href="/audio">
+            <strong>{title(track)}</strong>
+            <small>
+              {error ||
+                pb.message ||
+                (pb.segment ? practiceLabel : voices[voice].name)}{" "}
+              · {clock(pb.elapsed)}
+              {pb.sleep > 0 ? " · Sleep " + clock(pb.left) : ""}
+            </small>
+          </Link>
+          {control}
+          <button
+            aria-label="Next recording"
+            disabled={!next}
+            onClick={() => skip(1)}
+          >
+            <SkipForward size={18} />
+          </button>
+          <button
+            aria-label="Close player"
+            onClick={() => {
+              autoplay.current = false;
+              pb.stop();
+            }}
+          >
+            <X size={18} />
+          </button>
+        </aside>
+      ) : task ? (
+        <Link href="/audio" className={css.mini}>
+          Saving {title(task.track)} · View downloads
+        </Link>
+      ) : null}
+    </>
   );
 }

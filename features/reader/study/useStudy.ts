@@ -6,9 +6,18 @@ import { loadWords } from "./data";
 export type Preferences = {
   english: boolean; // Existing translation visibility flag for saved profiles.
   focus: boolean;
+  flow?: boolean;
+  theme?: "paper" | "white" | "night" | "black";
+  spacing?: number;
+  translationSize?: number;
+  script?: "quran" | "system";
+  zoom?: boolean;
+  spread?: boolean;
+  awake?: boolean;
   edition?: "ms.basmeih" | "en.sahih";
   tajwid?: boolean;
   words?: boolean;
+  inline?: boolean;
 };
 
 function useResource<T>(
@@ -49,7 +58,7 @@ function useResource<T>(
 }
 
 export function useStudy(id: number, view: Preferences) {
-  const edition = view.edition ?? "en.sahih";
+  const edition = view.edition ?? "ms.basmeih";
   const translation = useResource(view.english ? edition + id : "", (signal) =>
     loadTranslation(id, edition, signal),
   );

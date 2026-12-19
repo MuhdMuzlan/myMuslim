@@ -404,7 +404,7 @@ export function Circle({ today }: { today: HTMLDivElement | null }) {
                     ?.click()
                 }
               >
-                Sign in for family sharing <ArrowRight size={16} />
+                Members · Sign in to share <ArrowRight size={16} />
               </button>
             ) : (
               <div className={s.actions}>

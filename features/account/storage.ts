@@ -10,6 +10,7 @@ export type State = {
   profile: Profile | null;
   configured: boolean;
   emailEnabled: boolean;
+  registrationOpen?: boolean;
   publicKey: string | null;
   records: { key: string; value: unknown; revision: number }[];
 };

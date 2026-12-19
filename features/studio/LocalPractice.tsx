@@ -23,8 +23,10 @@ export function LocalPractice({
   onCaptureChange,
   onComplete,
   reference,
+  temporary = false,
 }: {
   reference: string;
+  temporary?: boolean;
   onCaptureChange: (active: boolean) => void;
   onComplete: () => void;
 }) {
@@ -79,6 +81,7 @@ export function LocalPractice({
     captureRef.current = capture;
     setNotice("");
     setStatus("requesting");
+    document.querySelectorAll("audio").forEach((a) => a.pause());
     onCaptureChange(true);
     try {
       const stream = await navigator.mediaDevices.getUserMedia({
@@ -180,7 +183,11 @@ export function LocalPractice({
           <h2 id="local-practice-title">Record & listen back</h2>
           <p>
             <LockKeyhole size={14} aria-hidden="true" /> Recordings stay on this
-            device until you leave Studio.
+            device until you{" "}
+            {temporary
+              ? "move to another ayah or leave practice"
+              : "leave Studio"}
+            .
           </p>
         </div>
         <button

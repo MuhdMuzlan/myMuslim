@@ -104,8 +104,10 @@ export function Dashboard({
             <div className={s.member} key={i}>
               <strong>{name}</strong>
               <small>
-                {turns.length} turns · {solo.size} recalled · {review.length} to
-                revisit
+                {turns.length} {turns.length === 1 ? "turn" : "turns"} ·{" "}
+                {solo.size} recalled ·{" "}
+                {turns.filter((t) => t.rating === "assisted").length} with help
+                · {review.length} to revisit
               </small>
               {review.length > 0 && (
                 <small>

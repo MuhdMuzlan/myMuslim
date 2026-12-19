@@ -1,4 +1,5 @@
 "use client";
+import { Vocabulary } from "../reader/vocabulary/Vocabulary";
 import Link from "next/link";
 import { read, write } from "@/features/account/storage";
 
@@ -327,6 +328,7 @@ export function LearnView() {
         <h1 ref={titleRef} tabIndex={-1}>
           Learn to recite
         </h1>
+        <Vocabulary />
         <p>
           {journal.lessons.length}
           {goals.lessons > 0 && " / " + goals.lessons} lessons or reviews today
@@ -623,7 +625,7 @@ function LessonPlayer({
             <Link
               href={
                 firstLesson.id === "recall"
-                  ? "/studio?mode=hafazan&chapter=94&verse=6"
+                  ? "/hafazan?chapter=94&verse=6"
                   : firstLesson.id === "phrasing"
                     ? "/studio?chapter=112&verse=1"
                     : "/studio"

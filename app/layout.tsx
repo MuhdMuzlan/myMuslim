@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import "./globals.css";
+import { AudioHost } from "@/features/audio/AudioHost";
 import { Session } from "@/features/account/Session";
 import { QuranApp } from "@/components/QuranApp";
 import { ServiceWorkerRegister } from "@/components/ServiceWorkerRegister";
@@ -31,7 +32,9 @@ export default function RootLayout({
           Skip to main content
         </a>
         <Session>
-          <QuranApp>{children}</QuranApp>
+          <AudioHost>
+            <QuranApp>{children}</QuranApp>
+          </AudioHost>
         </Session>
         <ServiceWorkerRegister />
       </body>
