@@ -115,7 +115,7 @@ export function Progress({
           <p>
             {ids.length
               ? "No reviews for this date."
-              : "Rate an ayah in Practice or Studio to start tracking."}
+              : "Rate an ayah in Practice to start tracking."}
           </p>
         )}
         {visible.slice(0, limit).map((id) => (

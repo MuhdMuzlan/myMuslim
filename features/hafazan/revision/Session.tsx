@@ -1,14 +1,34 @@
-import { Meaning } from "../../family-hafazan/activities/Support";
-import { LocalPractice } from "../../studio/LocalPractice";
-import { Recite } from "./Recite";
-import { useState, useRef, useEffect } from "react";
+"use client";
+
+import { useState, useRef, useEffect, useMemo } from "react";
 import Link from "next/link";
+import { Mic } from "lucide-react";
+import { Meaning } from "../Meaning";
+import { LocalAudioNote } from "../LocalAudioNote";
+import { Recite } from "./Recite";
 import { useAyah, label, date } from "../ayah";
 import { grade, type Journal, type Pace } from "../../goals/model";
+import { LiveAyahLine } from "@/features/voice/LiveAyahLine";
+import { VoiceBar } from "@/features/voice/VoiceBar";
+import { useLiveRecitation } from "@/features/voice/useLiveRecitation";
+import type { AlignmentState } from "@/features/voice/align";
 import s from "../Hafazan.module.css";
 
 type Rating = boolean | "help";
 const stages = ["Listen", "Repeat", "Recall", "Review"];
+
+function suggestRating(
+  snapshot: AlignmentState | null,
+  hintCount: number,
+): Rating | null {
+  if (!snapshot || !snapshot.words.length) return null;
+  if (snapshot.mistakes > 0) return false;
+  const corrected = snapshot.words.some((w) => w.status === "corrected");
+  if (hintCount > 0 || corrected) return "help";
+  if (snapshot.matched === snapshot.words.length) return true;
+  return "help";
+}
+
 function Prompt({
   id,
   rate,
@@ -23,17 +43,51 @@ function Prompt({
   const [hint, show] = useState(0);
   const [recording, capture] = useState(false);
   const [recorded, ready] = useState(false);
+  const [liveUsed, setLiveUsed] = useState(false);
+  const [snapshot, setSnapshot] = useState<AlignmentState | null>(null);
   const [chapter, n] = id.split(":").map(Number);
   const title = useRef<HTMLHeadingElement>(null);
+
+  const words = useMemo(() => verse?.words ?? [], [verse]);
+  const live = useLiveRecitation({
+    words,
+    ayahKey: id,
+    onComplete: ({ state }) => {
+      setSnapshot(state);
+      setLiveUsed(true);
+      move(3);
+    },
+  });
+
   useEffect(() => {
     title.current?.focus({ preventScroll: true });
     title.current?.scrollIntoView({ block: "nearest" });
   }, [stage]);
+
+  useEffect(() => {
+    if (stage !== 2 && live.status === "listening") {
+      live.stop();
+    }
+  }, [stage, live]);
+
   function go(next: number) {
     if (recording) return;
+    if (live.status === "listening") {
+      setSnapshot(live.state);
+      live.stop();
+    }
+    if (next === 2) {
+      setSnapshot(null);
+      setLiveUsed(false);
+      live.reset();
+    }
     if (next !== 3) show(0);
     move(next);
   }
+
+  const suggestion = stage === 3 ? suggestRating(snapshot, hint) : null;
+  const listening = live.status === "listening";
+
   return (
     <>
       <h2 ref={title} tabIndex={-1}>
@@ -67,25 +121,57 @@ function Prompt({
               [
                 "Follow the reciter and notice where each phrase ends.",
                 "Read along three times. Try the last repetition on your own.",
-                "Recite without looking. Reveal the ayah when you’re ready.",
+                "Recite from memory — live voice tracking reveals each word as you recite it correctly and flags mistakes.",
                 "Check your recitation against the text before rating it.",
               ][stage]
             }
           </p>
           <div className={s.prompt}>
-            {stage === 2 && !hint ? (
-              <strong>Ayah hidden · {verse.words.length} words</strong>
+            {stage === 2 ? (
+              <p className={s.arabic} lang="ar" dir="rtl">
+                <LiveAyahLine
+                  words={live.state.words}
+                  hidden
+                  peekCount={hint}
+                />
+              </p>
+            ) : stage === 3 && snapshot ? (
+              <p className={s.arabic} lang="ar" dir="rtl">
+                <LiveAyahLine words={snapshot.words} />
+              </p>
             ) : (
               <p className={s.arabic} lang="ar" dir="rtl">
-                {stage === 2
-                  ? verse.words
-                      .slice(0, hint)
-                      .map((w) => w.text)
-                      .join(" ") + " …"
-                  : verse.arabic}
+                {verse.arabic}
               </p>
             )}
           </div>
+
+          {stage === 2 && (listening || liveUsed || live.notice) && (
+            <VoiceBar
+              label={label(id)}
+              status={live.status}
+              mode={live.mode}
+              cloudAvailable={live.cloudAvailable}
+              onModeChange={live.setMode}
+              state={live.state}
+              notice={live.notice}
+              onStart={() => {
+                setLiveUsed(true);
+                live.start();
+              }}
+              onStop={() => {
+                setSnapshot(live.state);
+                live.stop();
+              }}
+              onReset={() => {
+                setSnapshot(null);
+                live.reset();
+              }}
+              onSkip={live.skipCurrent}
+              hiddenMode
+            />
+          )}
+
           {stage !== 2 && !recording && (
             <Recite key={stage} ids={[id]} repeating={stage === 1} />
           )}
@@ -107,15 +193,36 @@ function Prompt({
             )}
             {stage === 2 && (
               <>
+                <button
+                  type="button"
+                  disabled={recording}
+                  className={s.primary}
+                  onClick={() => {
+                    if (listening) {
+                      setSnapshot(live.state);
+                      live.stop();
+                    } else {
+                      setLiveUsed(true);
+                      live.start();
+                    }
+                  }}
+                >
+                  <Mic size={16} aria-hidden="true" />
+                  {listening ? "Stop live recall" : "Start live recall"}
+                </button>
                 {hint < verse.words.length - 1 && (
                   <button disabled={recording} onClick={() => show(hint + 1)}>
-                    {hint ? "Next word" : "First word"}
+                    {hint ? "Peek next word" : "Peek first word"}
                   </button>
                 )}
                 <button
                   disabled={recording}
-                  className={s.primary}
-                  onClick={() => go(3)}
+                  onClick={() => {
+                    if (liveUsed || live.state.matched > 0 || live.state.mistakes > 0) {
+                      setSnapshot(live.state);
+                    }
+                    go(3);
+                  }}
                 >
                   Reveal ayah
                 </button>
@@ -123,21 +230,49 @@ function Prompt({
             )}
             {stage === 3 && (
               <>
-                {hint > 0 && (
-                  <small>
-                    You used a hint. Choose With help or try again without
-                    hints.
+                {snapshot && (
+                  <small role="status">
+                    Live check: {snapshot.matched}/{snapshot.words.length} words matched
+                    {snapshot.mistakes > 0
+                      ? ` · ${snapshot.mistakes} mistake${snapshot.mistakes > 1 ? "s" : ""}`
+                      : " · no mistakes"}
+                    {suggestion !== null
+                      ? ` · Suggested: ${
+                          suggestion === true
+                            ? "Remembered"
+                            : suggestion === "help"
+                              ? "With help"
+                              : "Try again"
+                        }`
+                      : ""}
                   </small>
                 )}
-                <button disabled={recording} onClick={() => rate(false)}>
+                {hint > 0 && (
+                  <small>
+                    You used a hint. Choose With help or try again without hints.
+                  </small>
+                )}
+                <button
+                  disabled={recording}
+                  className={suggestion === false ? s.primary : undefined}
+                  onClick={() => rate(false)}
+                >
                   Try again
                 </button>
-                <button disabled={recording} onClick={() => rate("help")}>
+                <button
+                  disabled={recording}
+                  className={suggestion === "help" ? s.primary : undefined}
+                  onClick={() => rate("help")}
+                >
                   With help
                 </button>
                 <button
                   disabled={recording || !!hint}
-                  className={s.primary}
+                  className={
+                    suggestion === true || suggestion === null
+                      ? s.primary
+                      : undefined
+                  }
                   onClick={() => rate(true)}
                 >
                   Remembered
@@ -163,23 +298,21 @@ function Prompt({
                   ? "Play your recording"
                   : "Record yourself · Optional"}
             </summary>
-            <LocalPractice
-              temporary
+            <LocalAudioNote
               reference={id}
               onCaptureChange={capture}
               onComplete={() => ready(true)}
             />
           </details>
-          <Link
-            href={"/studio?mode=hafazan&chapter=" + chapter + "&verse=" + n}
-          >
-            Open in Studio ↗
+          <Link href={"/read?bookmark=" + chapter + ":" + n}>
+            Open in Reader ↗
           </Link>
         </>
       )}
     </>
   );
 }
+
 export function Session({
   ids,
   recallOnly,
