@@ -88,6 +88,10 @@
   gap: 10px;
   justify-content: space-between;
 }
+.hero .row {
+  justify-content: flex-start;
+  gap: 12px;
+}
 .root header {
   margin-bottom: 14px;
 }

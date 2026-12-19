@@ -259,3 +259,34 @@
   background: #11594a;
   color: white;
 }
+
+@media (prefers-color-scheme: dark) {
+  .night.night {
+    background: #10211c;
+    border-color: #243b33;
+  }
+  .night .parts button {
+    background: #173028;
+    color: #edf5f1;
+  }
+  .night .parts button[aria-pressed="true"] {
+    background: #1f4539;
+    border-color: #62c5a6;
+    color: #ffffff;
+  }
+  .night .panel,
+  .night .notice {
+    background: #162b24;
+    border-color: #2b473e;
+  }
+  .night dialog > .dialogHead {
+    background: #10211c;
+  }
+  .night .read p[lang="ar"] {
+    color: #edf5f1;
+  }
+  .night .feedback {
+    background: #18362c;
+    color: #d6f0e6;
+  }
+}

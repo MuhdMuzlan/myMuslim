@@ -9,6 +9,7 @@ for (const path of [
   "/mushaf",
   "/audio",
   "/hafazan",
+  "/tadarus",
   "/prayer-times",
   "/sw.js",
   "/manifest.webmanifest",
@@ -21,9 +22,17 @@ for (const path of [
       assert.match(html, /Al-Quran/);
       assert.match(html, /Tadarus Groups/);
       assert.match(html, /Prayer Times/);
-      assert.match(html, /Adzan reminder/);
       assert.doesNotMatch(html, /Opening myMuslim…/);
       assert.match(html, /Set prayer area/);
+    }
+    if (path === "/tadarus") {
+      const html = await response.text();
+      assert.match(html, /Tadarus Groups/);
+    }
+    if (path === "/prayer-times") {
+      const html = await response.text();
+      assert.match(html, /Prayer times/);
+      assert.match(html, /Adzan reminder/);
     }
     if (path === "/manifest.webmanifest") {
       const manifest = await response.json();
@@ -55,15 +64,22 @@ test("Unknown prayer zones are rejected", async () => {
   );
 });
 
-test("Home and inner pages share focused primary navigation", async () => {
-  for (const path of ["/", "/read", "/read?juz=2", "/hafazan", "/prayer-times"]) {
+test("Home and inner pages share dedicated 4-tab primary navigation", async () => {
+  for (const path of [
+    "/",
+    "/read",
+    "/read?juz=2",
+    "/hafazan",
+    "/tadarus",
+    "/prayer-times",
+  ]) {
     const html = await (await fetch(origin + path)).text();
     const primary =
       html.match(/<nav aria-label="Primary">([\s\S]*?)<\/nav>/)?.[1] ?? "";
-    assert.match(primary, /Quran/);
-    assert.match(primary, /Hafazan/);
-    assert.match(primary, /Tadarus/);
-    assert.match(primary, /Prayer/);
-    assert.doesNotMatch(primary, /myIbadah|myCommunity/);
+    assert.deepEqual(
+      Array.from(primary.matchAll(/href="([^"]+)"/g), (m) => m[1]),
+      ["/read", "/hafazan", "/tadarus", "/prayer-times"],
+      path,
+    );
   }
 });

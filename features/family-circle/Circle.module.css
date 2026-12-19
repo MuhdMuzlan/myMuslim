@@ -241,3 +241,22 @@
 .family .panel select {
   max-width: 100%;
 }
+
+@media (prefers-color-scheme: dark) {
+  .family .welcome > button {
+    background: #ffdf9e;
+    color: #104c3f;
+    border-color: transparent;
+  }
+  .family .welcome > button:hover {
+    background: #ffe8ba;
+  }
+  .panel,
+  .invite {
+    background: #162b24;
+  }
+  .family dialog {
+    background: #10211c;
+    color: #edf5f1;
+  }
+}

@@ -1,10 +1,11 @@
-const CACHE = "myMuslim-v27";
+const CACHE = "myMuslim-v28";
 const SHELL = [
   "/",
   "/read",
   "/mushaf",
   "/audio",
   "/hafazan",
+  "/tadarus",
   "/prayer-times",
   "/sky.svg",
   "/quran.svg",
@@ -32,6 +33,7 @@ self.addEventListener("install", (event) => {
         "/mushaf",
         "/audio",
         "/hafazan",
+        "/tadarus",
         "/prayer-times",
       ]) {
         const res = await cache.match(url);
@@ -163,9 +165,9 @@ self.addEventListener("push", (event) => {
       data: {
         url:
           kind === "prayer"
-            ? "/?" + prayerParams.toString() + "#prayer"
+            ? "/prayer-times?" + prayerParams.toString()
             : ["night", "handoff"].includes(kind)
-              ? "/#tadarus"
+              ? "/tadarus"
               : "/",
       },
     }),

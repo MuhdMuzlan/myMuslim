@@ -105,7 +105,7 @@ export function ReaderView({
       (p.chapter === range.first.chapter && p.verse >= range.first.verse)) &&
       (p.chapter < range.last.chapter ||
         (p.chapter === range.last.chapter && p.verse <= range.last.verse)));
-  const back = "/?familyJuz=" + juz + "#tadarus";
+  const back = "/tadarus?familyJuz=" + juz;
   const [view, setView] = useSaved<Preferences>("readingView", {
     focus: false,
     english: true,
@@ -543,7 +543,7 @@ export function ReaderView({
   return (
     <div
       className={`page reader-page ${styles.reader}`}
-      data-theme={view.theme ?? "paper"}
+      data-theme={view.theme ?? "auto"}
       data-quiet={quiet}
       data-hidden={concealed}
       onClick={(event) => {
@@ -946,7 +946,7 @@ export function ReaderView({
                   </p>
                   <h2 id="reader-surah-heading">{currentChapter.name}</h2>
                   <p>
-                    <Link href="/#quran">
+                    <Link href="/">
                       {journal.read.length}
                       {goals.read > 0 ? " / " + goals.read : ""} read today
                     </Link>

@@ -425,7 +425,7 @@ function Book({
           Swipe right or press ← for the next page. Turning a page updates your
           reading position. Tap the page to restore hidden controls.
         </p>
-        <Link href="/#quran">myMuslim home</Link>
+        <Link href="/">myMuslim home</Link>
         <small>Pages by MP3Quran · Index by Al Quran Cloud</small>
       </dialog>
     </section>

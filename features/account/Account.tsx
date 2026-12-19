@@ -55,7 +55,7 @@ export function Account() {
             return;
           }
           const callbackURL = alerts.returnToAlerts
-            ? "/?setup=alerts#prayer"
+            ? "/prayer-times?setup=alerts"
             : "/";
           const result = await api(
             mode === "Sign in" ? "auth/sign-in/email" : "auth/sign-up/email",

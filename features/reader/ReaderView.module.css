@@ -612,6 +612,23 @@
   background: black;
   min-height: 100dvh;
 }
+@media (prefers-color-scheme: dark) {
+  .reader[data-theme="auto"] {
+    color-scheme: dark;
+    --surface: #172621;
+    --background: #101c18;
+    --text: #f7f3e7;
+    --text-soft: #c1d3ca;
+    --primary: #94dec0;
+    --primary-strong: #c2f3d9;
+    --primary-soft: #294c40;
+    --border: #3b5048;
+  }
+  :global(.inner-shell):has(.reader[data-theme="auto"]) {
+    background: #101c18;
+    min-height: 100dvh;
+  }
+}
 .sr {
   position: absolute;
   width: 1px;

@@ -1346,14 +1346,42 @@
   text-decoration: none;
 }
 
+.muslim .reading-cta-row {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.muslim .reading a.secondary-cta {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 0 16px;
+  min-height: 44px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.78);
+  color: #0d503c;
+  border: 1px solid #d7c7a8;
+  font-weight: 650;
+  font-size: 14px;
+}
+
+.muslim .reading a.secondary-cta:hover {
+  background: #ffffff;
+  border-color: #0d503c;
+}
+
 .prayer-strip {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: 10px 16px;
-  padding: 11px 16px;
-  margin-bottom: 18px;
+  padding: 12px 16px;
+  margin-top: 14px;
+  margin-bottom: 24px;
   border-radius: 14px;
   border: 1px solid rgba(13, 80, 60, 0.22);
   background: rgba(13, 80, 60, 0.07);
@@ -1367,7 +1395,7 @@
 }
 
 .prayer-strip-main small {
-  opacity: 0.78;
+  opacity: 0.82;
 }
 
 .prayer-strip-actions {
@@ -1391,13 +1419,13 @@
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  padding: 5px 11px;
+  padding: 5px 13px;
   border-radius: 999px;
   font-size: 0.82rem;
   font-weight: 600;
   border: 1px solid rgba(13, 80, 60, 0.35);
-  background: transparent;
-  color: inherit;
+  background: rgba(255, 255, 255, 0.7);
+  color: #0d503c;
   cursor: pointer;
 }
 
@@ -1424,14 +1452,41 @@
     border-color: #233a32;
   }
   .muslim header a,
-  .muslim header button {
+  .muslim header button,
+  .muslim header .wordmark {
     color: #edf5f1;
+  }
+  .muslim header nav a[aria-current] {
+    color: #7dd4b7;
   }
   .muslim .box,
   .muslim dialog {
     background: #10211c;
     color: #edf5f1;
     border-color: #243b33;
+  }
+  .muslim .reading {
+    background: #132822 url("/quran.svg") right 8% top 12px / auto 69% no-repeat;
+    border-color: #28453c;
+  }
+  .muslim .reading-copy small {
+    color: #e4b55a;
+  }
+  .muslim .reading a.secondary-cta {
+    background: #173028;
+    color: #edf5f1;
+    border-color: #2f5145;
+  }
+  .muslim .reading a.secondary-cta:hover {
+    background: #1d3c32;
+    border-color: #62c5a6;
+  }
+  .muslim .reading-actions {
+    border-top-color: #233e36;
+  }
+  .muslim .reading-actions a {
+    background: transparent;
+    color: #b9e2d3;
   }
   .muslim input,
   .muslim select,
@@ -1440,17 +1495,114 @@
     color: #edf5f1;
     border-color: #2e483f;
   }
-  .muslim button:not(.primary):not(.primary-alert):not(.adzan-chip[aria-pressed="true"]) {
+  .muslim .box button:not(.primary):not(.primary-alert):not([aria-pressed="true"]),
+  .muslim dialog button:not(.primary):not(.primary-alert):not([aria-pressed="true"]) {
+    background: #173028;
     color: #edf5f1;
-    border-color: #2e483f;
+    border: 1px solid #2e4c42;
+  }
+  .muslim .box button:not(.primary):not(.primary-alert):not([aria-pressed="true"]):hover,
+  .muslim dialog button:not(.primary):not(.primary-alert):not([aria-pressed="true"]):hover {
+    background: #1e3d33;
   }
   .muslim .prayer-strip {
     background: rgba(98, 197, 166, 0.09);
     border-color: rgba(98, 197, 166, 0.25);
   }
-  .muslim .reading-actions a {
-    background: #142a23;
-    border-color: #264037;
+  .muslim .adzan-chip {
+    background: #173028;
     color: #edf5f1;
+    border-color: #34594d;
+  }
+  .muslim .adzan-chip[aria-pressed="true"] {
+    background: #0f6b55;
+    color: #ffffff;
+    border-color: #0f6b55;
+  }
+  .muslim .week th,
+  .muslim .week td {
+    border-color: #243b33;
+  }
+  .muslim .week tbody tr:first-child {
+    background: rgba(98, 197, 166, 0.1);
+  }
+}
+
+.muslim .tadarus-head {
+  margin-bottom: 18px;
+}
+
+.muslim .tadarus-head p {
+  margin: 6px 0 0;
+  max-width: 65ch;
+}
+
+.muslim .tadarus-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.muslim .tadarus-stack > * {
+  margin: 0;
+}
+
+.muslim .tadarus-stack .private-juz {
+  grid-area: auto;
+}
+
+.muslim .home-shortcuts {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+  margin-top: 24px;
+}
+
+.muslim a.shortcut-card {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 18px 20px;
+  color: inherit;
+  text-decoration: none;
+  transition: border-color 150ms ease, background-color 150ms ease;
+}
+
+.muslim a.shortcut-card:hover {
+  border-color: var(--green);
+}
+
+.muslim .shortcut-top {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  color: var(--green);
+}
+
+.muslim .shortcut-top h3 {
+  color: inherit;
+  font-size: 17px;
+}
+
+.muslim .shortcut-top svg:last-child {
+  margin-left: auto;
+}
+
+.muslim a.shortcut-card p {
+  margin: 0;
+  line-height: 1.5;
+}
+
+@media (max-width: 700px) {
+  .muslim .home-shortcuts {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
+  }
+}
+
+@media (prefers-color-scheme: dark) {
+  .muslim a.shortcut-card:hover {
+    background: #142b24;
+    border-color: #62c5a6;
   }
 }

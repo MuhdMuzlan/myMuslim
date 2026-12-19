@@ -20,7 +20,7 @@
 }
 .grid {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 14px;
   margin: 12px 0 16px;
 }
@@ -107,9 +107,9 @@
 }
 @media (max-width: 700px) {
   .grid {
-    gap: 6px;
+    gap: 10px;
     margin: 10px 0;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
   .plan .grid a {
     padding: 10px 6px;
@@ -159,4 +159,47 @@
   font-size: 12px;
   font-weight: 700;
   color: #11604b;
+}
+
+@media (prefers-color-scheme: dark) {
+  .plan .grid a {
+    background: #152b24;
+    border-color: #27433a;
+    color: #edf5f1;
+  }
+  .plan .grid a:hover {
+    background: #1a372e;
+    border-color: #4f9b81;
+  }
+  .grid strong {
+    color: #edf5f1;
+  }
+  .plan .grid progress {
+    accent-color: #62c5a6;
+  }
+  .plan .grid .practised {
+    color: #b4c5be;
+  }
+  .plan .grid .met {
+    color: #7dd4b7;
+  }
+  .plan .passage {
+    background: #152b24;
+    border-color: #27433a;
+    color: #edf5f1;
+  }
+  .plan .history {
+    border-top-color: #243c34;
+  }
+  .plan .history summary,
+  .week > div[data-active="true"] strong {
+    color: #62c5a6;
+  }
+  .week > div {
+    border-bottom-color: #243c34;
+  }
+  .plan form button.cancel {
+    color: #edf5f1;
+    border-color: #2e4c42;
+  }
 }

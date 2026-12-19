@@ -14,23 +14,38 @@ export default function Timetable() {
   return (
     <div className="muslim page">
       <h1>Prayer times &amp; Adzan</h1>
-      <PrayerBanner p={p} />
-      <p>{p.today ? hijri(p.today.hijri) + " · " : ""}Malaysia time</p>
-      <a
-        className="official-source"
-        href="https://www.e-solat.gov.my/"
-        target="_blank"
-        rel="noopener noreferrer"
-      >
-        Check prayer times on JAKIM e-Solat ↗
-      </a>
-
-      <div style={{ margin: "16px 0" }}>
-        <AdzanPanel />
+      <div className="pair wide" style={{ marginTop: 14 }}>
+        <article className="box daily">
+          <PrayerBanner p={p} />
+          <Prayer p={p} />
+          <div
+            className="row"
+            style={{
+              padding: "12px 18px 16px",
+              flexWrap: "wrap",
+              gap: 8,
+            }}
+          >
+            <small>
+              {p.today ? hijri(p.today.hijri) + " · " : ""}Malaysia time
+            </small>
+            <a
+              className="official-source"
+              href="https://www.e-solat.gov.my/"
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              Verify on JAKIM e-Solat ↗
+            </a>
+          </div>
+        </article>
+        <div className="stack">
+          <AdzanPanel />
+        </div>
       </div>
 
       {p.today && (
-        <section className="box week">
+        <section className="box week" style={{ marginTop: 18 }}>
           <h2>Weekly timetable</h2>
           <table aria-label="Weekly prayer times">
             <thead>
@@ -82,9 +97,6 @@ export default function Timetable() {
           </table>
         </section>
       )}
-      <div className="box">
-        <Prayer p={p} />
-      </div>
     </div>
   );
 }

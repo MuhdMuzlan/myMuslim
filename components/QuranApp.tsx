@@ -49,10 +49,7 @@ function QuranTabs({ path }: { path: string }) {
         ))}
       </nav>
       {family && (
-        <Link
-          className="circle-back"
-          href={"/?familyJuz=" + juz + "#tadarus"}
-        >
+        <Link className="circle-back" href={"/tadarus?familyJuz=" + juz}>
           <Users size={16} />
           Tadarus group · Juz {juz}
         </Link>
@@ -107,14 +104,7 @@ export function QuranApp({ children }: { children: React.ReactNode }) {
     </main>
   );
 
-  if (path === "/mushaf") {
-    return (
-      <AlertCenter>
-        <AdzanHost>{main}</AdzanHost>
-      </AlertCenter>
-    );
-  }
-  if (path === "/") {
+  if (path === "/mushaf" || path === "/") {
     return (
       <AlertCenter>
         <AdzanHost>{main}</AdzanHost>
@@ -123,7 +113,14 @@ export function QuranApp({ children }: { children: React.ReactNode }) {
   }
 
   const prayer = path === "/prayer-times";
-  const active = prayer ? "prayer" : path === "/hafazan" ? "hafazan" : "quran";
+  const tadarus = path === "/tadarus";
+  const active = prayer
+    ? "prayer"
+    : tadarus
+      ? "tadarus"
+      : path === "/hafazan"
+        ? "hafazan"
+        : "quran";
 
   return (
     <AlertCenter>
@@ -135,7 +132,7 @@ export function QuranApp({ children }: { children: React.ReactNode }) {
               <WifiOff size={17} /> Offline · Some content needs a connection
             </div>
           )}
-          {!prayer && path !== "/read" && (
+          {!prayer && !tadarus && (
             <Suspense>
               <QuranTabs path={path} />
             </Suspense>

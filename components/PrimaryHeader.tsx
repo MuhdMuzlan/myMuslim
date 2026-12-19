@@ -6,15 +6,14 @@ import { Account } from "@/features/account/Account";
 import { AlertButton } from "@/features/notifications/Notifications";
 
 const sections = [
-  ["quran", "Quran", BookOpen, "/#quran"],
+  ["quran", "Quran", BookOpen, "/read"],
   ["hafazan", "Hafazan", Brain, "/hafazan"],
-  ["tadarus", "Tadarus", Users, "/#tadarus"],
-  ["prayer", "Prayer", Clock, "/#prayer"],
+  ["tadarus", "Tadarus", Users, "/tadarus"],
+  ["prayer", "Prayer", Clock, "/prayer-times"],
 ] as const;
 
 export function PrimaryHeader({
   active,
-  onSelect,
 }: {
   active: string;
   onSelect?: (id: string) => void;
@@ -28,7 +27,7 @@ export function PrimaryHeader({
   return (
     <header>
       <div className="wrap row">
-        <Link href="/#quran" className="wordmark" aria-label="myMuslim home">
+        <Link href="/" className="wordmark" aria-label="myMuslim home">
           <span>
             <MoonStar size={23} />
           </span>
@@ -36,8 +35,9 @@ export function PrimaryHeader({
         </Link>
         <nav aria-label="Primary">
           {sections.map(([id, title, Icon, href]) => {
-            const content = (
-              <>
+            const current = active === id ? "page" : undefined;
+            return (
+              <Link key={id} href={href} aria-current={current}>
                 {id === "tadarus" && pending > 0 ? (
                   <span
                     className="family-pending"
@@ -49,38 +49,6 @@ export function PrimaryHeader({
                   <Icon size={19} aria-hidden="true" />
                 )}
                 {title}
-              </>
-            );
-            const current = active === id ? "location" : undefined;
-            const isAnchor = href.startsWith("/#");
-            return onSelect && isAnchor ? (
-              <a
-                key={id}
-                href={"#" + id}
-                aria-current={current}
-                onClick={(event) => {
-                  if (
-                    event.metaKey ||
-                    event.ctrlKey ||
-                    event.shiftKey ||
-                    event.altKey ||
-                    event.button !== 0
-                  )
-                    return;
-                  event.preventDefault();
-                  if (location.hash !== "#" + id)
-                    window.history.pushState(null, "", "#" + id);
-                  onSelect(id);
-                  document
-                    .getElementById(id)
-                    ?.scrollIntoView({ behavior: "instant" });
-                }}
-              >
-                {content}
-              </a>
-            ) : (
-              <Link key={id} href={href} aria-current={current}>
-                {content}
               </Link>
             );
           })}

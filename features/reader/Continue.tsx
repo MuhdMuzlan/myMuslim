@@ -1,5 +1,12 @@
 import Link from "next/link";
-import { ArrowRight, Brain, Clock, Headphones, BookOpen, Mic } from "lucide-react";
+import {
+  ArrowRight,
+  Brain,
+  Clock,
+  Headphones,
+  BookOpen,
+  Mic,
+} from "lucide-react";
 import { usePosition } from "./usePosition";
 import { chapterCatalog } from "@/lib/quran-data.json";
 
@@ -18,12 +25,12 @@ export function Continue() {
         <p>
           Surah {chapter.id} · Ayah {verse} of {chapter.verseCount}
         </p>
-        <div className="row" style={{ gap: 8, flexWrap: "wrap" }}>
+        <div className="reading-cta-row">
           <Link className="primary" href="/read">
             {saved ? "Resume reading" : "Open Quran"}
             <ArrowRight size={16} />
           </Link>
-          <Link href="/read?voice=1">
+          <Link className="secondary-cta" href="/read?voice=1">
             <Mic size={16} aria-hidden="true" />
             Live recite
           </Link>

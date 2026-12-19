@@ -279,7 +279,11 @@ function Prompt({
                 </button>
                 <button
                   disabled={recording}
-                  className={suggestion === "help" ? s.primary : undefined}
+                  className={
+                    suggestion === "help" || (suggestion === null && hint > 0)
+                      ? s.primary
+                      : undefined
+                  }
                   onClick={() => rate("help")}
                 >
                   With help
@@ -289,7 +293,9 @@ function Prompt({
                     recording || !!hint || !!(snapshot && !snapshot.completed)
                   }
                   className={
-                    suggestion === true || suggestion === null
+                    !hint &&
+                    !(snapshot && !snapshot.completed) &&
+                    (suggestion === true || suggestion === null)
                       ? s.primary
                       : undefined
                   }

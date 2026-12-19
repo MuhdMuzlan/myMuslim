@@ -369,9 +369,15 @@
   opacity: 0.55;
 }
 .panel .actions button {
-  flex: 1 1 auto;
+  flex: 0 1 auto;
+  min-width: 152px;
+  justify-content: center;
 }
 @media (max-width: 460px) {
+  .panel .actions button {
+    flex: 1 1 140px;
+    min-width: 0;
+  }
   .banner {
     padding: 8px 12px;
   }
@@ -391,5 +397,55 @@
   .panel .summary .pair {
     font-size: 13px;
     gap: 4px;
+  }
+}
+
+@media (prefers-color-scheme: dark) {
+  .summary {
+    background: #152b24;
+    color: #edf5f1;
+    border: 1px solid #264138;
+  }
+  .summary small,
+  .pair small {
+    color: #b4c5be;
+  }
+  .summary .pair:first-of-type {
+    border-top-color: #264138;
+  }
+  .panel .pushBtn {
+    background: #173028;
+    color: #edf5f1;
+    border-color: #2d4c42;
+  }
+  .panel .testBtn,
+  .panel .toggle[aria-pressed="true"],
+  .panel .pills button[aria-pressed="true"] {
+    background: #0f6b55;
+    color: #ffffff;
+    border-color: #0f6b55;
+  }
+  .panel .pills button {
+    background: #152b24;
+    color: #edf5f1;
+    border-color: #2d4c42;
+  }
+  .panel .field :is(input, select) {
+    background: #0b1714;
+    color: #edf5f1;
+    border-color: #2e483f;
+  }
+  .detail {
+    border-top-color: #264138;
+  }
+  .detail summary span {
+    color: #b4c5be;
+  }
+  .detail summary:after {
+    color: #62c5a6;
+  }
+  .volume input,
+  .gradual input[type="checkbox"] {
+    accent-color: #62c5a6;
   }
 }

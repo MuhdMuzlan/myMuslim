@@ -329,7 +329,10 @@ export function AlertCenter({ children }: { children: React.ReactNode }) {
                   </span>
                 </label>
                 {!zone && (
-                  <a href="/#prayer" onClick={() => dialog.current?.close()}>
+                  <a
+                    href="/prayer-times"
+                    onClick={() => dialog.current?.close()}
+                  >
                     Go to prayer area
                   </a>
                 )}

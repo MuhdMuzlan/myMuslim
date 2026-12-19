@@ -7,17 +7,12 @@ import {
   CalendarDays,
   ChevronRight,
   Clock,
+  Users,
 } from "lucide-react";
-import {
-  Prayer,
-  PrayerBanner,
-  usePrayer,
-} from "@/features/prayer-times/Prayer";
+import { usePrayer } from "@/features/prayer-times/Prayer";
 import { hijri } from "@/features/prayer-times/hijri";
-import { AdzanPanel } from "@/features/adzan/AdzanPanel";
 import { useAdzan } from "@/features/adzan/AdzanHost";
 import { Tadarus } from "@/features/tadarus/Tadarus";
-import { Circle } from "@/features/family-circle/Circle";
 import { DailyPlan } from "@/features/goals/DailyPlan";
 import { Continue } from "@/features/reader/Continue";
 import { PrimaryHeader } from "@/components/PrimaryHeader";
@@ -36,29 +31,16 @@ export default function Home() {
   const adzan = useAdzan();
   const { profile } = useAccount();
   const [failed, show] = useState(false);
-  const [active, view] = useState("quran");
 
   useEffect(() => {
     const warn = () => show(true);
-    const move = () => {
-      const name = location.hash.slice(1) || "quran";
-      view(name);
-      if (location.hash)
-        document.getElementById(name)?.scrollIntoView({ behavior: "instant" });
-    };
-    const frame = requestAnimationFrame(move);
     window.addEventListener("storage-failed", warn);
-    window.addEventListener("hashchange", move);
-    return () => {
-      cancelAnimationFrame(frame);
-      window.removeEventListener("storage-failed", warn);
-      window.removeEventListener("hashchange", move);
-    };
+    return () => window.removeEventListener("storage-failed", warn);
   }, []);
 
   return (
     <div className="muslim dashboard" id="home">
-      <PrimaryHeader active={active} onSelect={view} />
+      <PrimaryHeader active="" />
       <div className="wrap">
         {failed && (
           <p role="alert">
@@ -106,13 +88,9 @@ export default function Home() {
           </div>
           <div className="prayer-strip-actions">
             {!p.place ? (
-              <a
-                href="#prayer"
-                className="adzan-chip"
-                onClick={() => view("prayer")}
-              >
+              <Link href="/prayer-times" className="adzan-chip">
                 Set prayer area
-              </a>
+              </Link>
             ) : (
               <button
                 type="button"
@@ -145,9 +123,9 @@ export default function Home() {
                 )}
               </button>
             )}
-            <a href="#prayer" onClick={() => view("prayer")}>
+            <Link href="/prayer-times">
               Times &amp; Adzan <ChevronRight size={15} />
-            </a>
+            </Link>
           </div>
         </aside>
 
@@ -165,29 +143,31 @@ export default function Home() {
           </div>
         </section>
 
-        <section id="tadarus" aria-labelledby="tadarus-heading">
-          <div className="row heading">
-            <h2 id="tadarus-heading">Tadarus Groups</h2>
-          </div>
-          <Circle today={null} key={profile?.id ?? "guest"} />
-        </section>
-
-        <section id="prayer" aria-labelledby="prayer-heading">
-          <div className="row heading">
-            <h2 id="prayer-heading">Prayer Times &amp; Adzan</h2>
-            <Link href="/prayer-times">
-              Weekly timetable <ChevronRight size={16} />
-            </Link>
-          </div>
-          <div className="pair wide">
-            <article className="box daily">
-              <PrayerBanner p={p} />
-              <Prayer p={p} />
-            </article>
-            <div className="stack">
-              <AdzanPanel />
+        <section className="home-shortcuts" aria-label="Quick destinations">
+          <Link href="/tadarus" className="box shortcut-card">
+            <div className="shortcut-top">
+              <Users size={20} aria-hidden="true" />
+              <h3>Tadarus Groups</h3>
+              <ChevronRight size={18} aria-hidden="true" />
             </div>
-          </div>
+            <p>
+              Create a private 30-juz khatam group, share single-use invite
+              codes, and schedule Surah Night.
+            </p>
+          </Link>
+
+          <Link href="/prayer-times" className="box shortcut-card">
+            <div className="shortcut-top">
+              <Clock size={20} aria-hidden="true" />
+              <h3>Prayer Times &amp; Adzan</h3>
+              <ChevronRight size={18} aria-hidden="true" />
+            </div>
+            <p>
+              {p.next
+                ? `Next: ${p.next.name} at ${p.next.at}${p.place ? " · " + p.place.area : ""}. View weekly JAKIM timetable and Adzan reminders.`
+                : "Choose your JAKIM district for daily & weekly prayer times and offline Adzan reminders."}
+            </p>
+          </Link>
         </section>
 
         <footer>
