@@ -1,11 +1,11 @@
-const CACHE = "myMuslim-v22";
+const CACHE = "myMuslim-v23";
 const SHELL = [
   "/",
-  "/read", "/mushaf",
+  "/read",
+  "/mushaf",
   "/audio",
-  "/studio",
   "/hafazan",
-  "/family-hafazan",
+  "/prayer-times",
   "/sky.svg",
   "/quran.svg",
   "/manifest.webmanifest",
@@ -19,11 +19,11 @@ self.addEventListener("install", (event) => {
       await cache.addAll(SHELL);
       for (const url of [
         "/",
-        "/read", "/mushaf",
+        "/read",
+        "/mushaf",
         "/audio",
-        "/studio",
         "/hafazan",
-        "/family-hafazan",
+        "/prayer-times",
       ]) {
         const html = await (await cache.match(url)).text();
         const files = new Set(
@@ -106,19 +106,26 @@ self.addEventListener("fetch", (event) => {
 });
 
 self.addEventListener("push", (event) => {
-  const { kind, tag } = event.data?.json() || {};
+  const { kind, tag, prayer, time, lead } = event.data?.json() || {};
+  const prayerBody = prayer
+    ? lead > 0
+      ? `${prayer} in ${lead} min (${time}) — tap to open Adzan.`
+      : `Waktu ${prayer}${time ? " (" + time + ")" : ""} — tap to open Adzan.`
+    : "It’s time for prayer — tap to open Adzan.";
   const body =
     kind === "test"
       ? "Your test notification arrived."
       : kind === "handoff"
-        ? "A family handoff is waiting."
+        ? "A Tadarus group handoff is waiting."
         : kind === "night"
-          ? "Your family reading session is starting."
+          ? "Your Tadarus reading session is starting."
           : kind === "prayer"
-            ? "It’s time for prayer."
-            : kind === "event"
-              ? "Your event starts in 15 minutes."
-              : "A daily goal is due.";
+            ? prayerBody
+            : "You have a new myMuslim update.";
+  const prayerParams = new URLSearchParams({ adzan: "1" });
+  if (prayer) prayerParams.set("prayer", prayer);
+  if (time) prayerParams.set("time", time);
+  if (lead) prayerParams.set("lead", String(lead));
   event.waitUntil(
     self.registration.showNotification("myMuslim", {
       body,
@@ -127,9 +134,9 @@ self.addEventListener("push", (event) => {
       data: {
         url:
           kind === "prayer"
-            ? "/prayer-times"
-            : ["event", "night", "handoff"].includes(kind)
-              ? "/#community"
+            ? "/?" + prayerParams.toString() + "#prayer"
+            : ["night", "handoff"].includes(kind)
+              ? "/#tadarus"
               : "/",
       },
     }),

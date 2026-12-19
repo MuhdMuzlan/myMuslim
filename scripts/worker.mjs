@@ -45,7 +45,7 @@ async function dispatch(s, now) {
     s.prayers && s.record.location?.zone
       ? await schedule(s.record.location.zone, now)
       : [];
-  for (const [key, kind] of alerts(s, s.record, days, now)) {
+  for (const [key, kind, meta] of alerts(s, s.record, days, now)) {
     const tag = createHash("sha256").update(key).digest("hex");
     const claim = await db.query(
       "insert into deliveries(endpoint,tag) select endpoint,$2 from subscriptions where endpoint=$1 and uid=$3 on conflict do nothing returning tag",
@@ -55,7 +55,7 @@ async function dispatch(s, now) {
     try {
       await sendNotification(
         { endpoint: s.endpoint, keys: s.keys },
-        JSON.stringify({ kind, tag }),
+        JSON.stringify({ kind, tag, ...(meta || {}) }),
         { TTL: 120, timeout: 8000 },
       );
     } catch (e) {
@@ -77,7 +77,7 @@ async function tick() {
   const now = new Date();
   await advanceWeekly(db);
   const { rows } = await db.query(
-    "select s.*,coalesce((select jsonb_object_agg(substr(p.key,10),p.value) from personal p where p.uid=s.uid and p.key in ('myMuslim:events','myMuslim:goals','myMuslim:location')),'{}'::jsonb) as record from subscriptions s",
+    "select s.*,coalesce((select jsonb_object_agg(substr(p.key,10),p.value) from personal p where p.uid=s.uid and p.key in ('myMuslim:location','myMuslim:adzan')),'{}'::jsonb) as record from subscriptions s",
   );
   if (rows.some((s) => s.family)) {
     const due =

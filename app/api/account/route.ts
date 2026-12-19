@@ -75,6 +75,20 @@ const schemas: Record<string, z.ZodType> = {
   "myMuslim:location": z
     .object({ zone: z.string(), area: z.string() })
     .refine((v) => places.some((x) => x.zone === v.zone && x.area === v.area)),
+  "myMuslim:adzan": z.object({
+    enabled: z.boolean(),
+    prayers: z.object({
+      subuh: z.boolean(),
+      zohor: z.boolean(),
+      asar: z.boolean(),
+      maghrib: z.boolean(),
+      isyak: z.boolean(),
+    }),
+    leadMinutes: z.union([z.literal(0), z.literal(5), z.literal(10)]),
+    sound: z.enum(["makkah", "madinah", "chime"]),
+    volume: z.number().min(0.2).max(1),
+  }),
+  "myMuslim:adzanMutedDay": z.string().max(10),
   "myMuslim:hidePrayerTotals": z.boolean(),
   "myMuslim:zone": z
     .string()
